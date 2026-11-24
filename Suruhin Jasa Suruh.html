@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suruhin Jasa Suruh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday on-demand campus app, quick and friendly
+   IDEA an order-and-track delivery app for errands: real pickup and drop-off points, fee from distance at the runner's own rate
+   PICTURE the live order tracker: a true-scale position map with the runner moving between pickup and drop-off, km scale, status steps
+   COLOUR sun-yellow ground band, warm ink, cobalt runner and actions, tomato destination and prices; white panels
+   TYPE Archivo 800 display + Inter text
+   LAYOUT laptop: greeting and service tiles left, tracker right; phone: greeting, tiles, tracker, then the order form */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#15120d);--ink:light-dark(#1d1a16,#f3ede2);--mut:light-dark(#5b5347,#b8ad9b);--sun:light-dark(#ffc53d,#2e2208);--sunink:light-dark(#1d1a16,#ffe3a3);--pan:light-dark(#ffffff,#211c15);--line:light-dark(#e5dac4,#3b3428);--blue:light-dark(#2541b2,#9aaaff);--blueink:light-dark(#fff,#0f1530);--tom:light-dark(#c8371b,#ff8466);--soft:light-dark(#fff3d6,#2a2318);--map:light-dark(#f3ecdc,#1b1712);--grid:light-dark(#e6dcc6,#2b251c);--blk:light-dark(#cdbf9f,#4a4033)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{margin:0}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:20;background:var(--sun);color:var(--sunink);border-bottom:1px solid color-mix(in srgb,var(--sunink) 18%,transparent)}
+nav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font:800 22px Archivo,sans-serif;display:flex;align-items:center;gap:8px;margin-right:auto;color:inherit;text-decoration:none}
+.logo svg{width:30px;height:30px}
+.switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:color-mix(in srgb,var(--sunink) 10%,transparent);border-radius:12px;padding:3px;min-width:300px}
+.switch button{border:0;background:none;color:inherit;font:600 14px Inter,sans-serif;min-height:40px;border-radius:9px;cursor:pointer;padding:0 10px}
+.switch button[aria-pressed=true]{background:var(--pan);color:var(--ink);box-shadow:0 1px 3px #0002}
+.hero{background:var(--sun);color:var(--sunink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px 40px;align-items:start}
+.lead{font-size:17px;margin-top:12px;max-width:52ch}
+.loc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 18px}
+.loc label{font-size:14px}
+.loc select{width:auto;min-width:240px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--pan);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:12px 10px;display:grid;justify-items:center;gap:6px;text-align:center;cursor:pointer;font:inherit;min-height:112px}
+.tile:hover{border-color:var(--blue)}
+.tile[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.tile .ic{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--tom)}
+.tile .ic svg{width:26px;height:26px}
+.tile b{font-size:14px;line-height:1.2}
+.tile span{font-size:13px;color:var(--mut);line-height:1.2}
+.card{background:var(--pan);color:var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 2px 0 color-mix(in srgb,var(--sunink) 22%,transparent)}
+.card .in{padding:18px 20px;display:grid;gap:12px}
+.map{position:relative;height:280px;background:var(--map)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map svg text{font:600 13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4px}
+.map .cap{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--mut);background:color-mix(in srgb,var(--map) 80%,transparent);padding:0 4px;border-radius:4px}
+.big{font:800 clamp(22px,2.6vw,28px)/1.1 Archivo,sans-serif;letter-spacing:-.02em}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
+.steps li{display:grid;gap:6px;font-size:13px;color:var(--mut)}
+.steps li::before{content:"";height:6px;border-radius:3px;background:var(--line)}
+.steps li.on{color:var(--ink);font-weight:600}
+.steps li.on::before{background:var(--blue)}
+.person{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.av{width:44px;height:44px;border-radius:50%;background:var(--blue);color:var(--blueink);display:grid;place-items:center;font:800 18px Archivo,sans-serif;flex:none}
+.av svg{width:24px;height:24px}
+.person .nm{flex:1}
+.who{font-size:13px;color:var(--mut)}
+.kv{display:grid;gap:6px;font-size:15px}
+.kv div{display:flex;justify-content:space-between;gap:12px}
+.kv b{white-space:nowrap}
+.kv .tot{border-top:1px solid var(--line);padding-top:8px;font-size:17px}
+.btn{border:0;border-radius:10px;background:var(--blue);color:var(--blueink);font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-grid;place-items:center}
+.btn:hover{filter:brightness(1.08)}
+.btn.g{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.btn.t{background:var(--tom);color:#fff}
+.btn.w{width:100%}
+.btn.s{min-height:36px;padding:0 10px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default;filter:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dot{display:inline-block;background:var(--tom);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;margin-left:6px;line-height:18px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--pan);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{font-weight:600;font-size:14px;display:grid;gap:6px}
+.hint{font-weight:400;color:var(--mut);font-size:13px}
+.glink{font-size:13px;font-weight:600}
+.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:22px}
+.sec-h p{color:var(--mut);max-width:58ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,24px)}
+.form{display:grid;gap:14px}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lp{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px}
+.lp ol{margin:0;padding-left:20px;font-size:14px;color:var(--mut)}
+.saved{display:flex;flex-wrap:wrap;gap:6px}
+.saved span{display:inline-flex;align-items:center;gap:4px;background:var(--pan);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 12px;font-size:14px}
+.saved button{border:0;background:none;color:var(--mut);cursor:pointer;width:30px;height:30px;border-radius:50%;font-size:16px}
+.route{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;background:var(--soft);border-radius:12px;padding:10px 14px}
+.route b{font-size:18px;font-family:Archivo,sans-serif;white-space:nowrap}
+.sorts{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--pan);color:var(--ink);border-radius:99px;padding:6px 14px;font:600 14px Inter,sans-serif;min-height:38px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fls{display:grid;gap:8px}
+.flc{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--pan);border:2px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);width:100%}
+.flc[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 20%,transparent)}
+.flc .pr{font:800 18px Archivo,sans-serif;color:var(--tom);white-space:nowrap;text-align:right}
+.flc .pr small{display:block;font:500 12px Inter,sans-serif;color:var(--mut)}
+.new{background:color-mix(in srgb,#2e8540 18%,transparent);color:light-dark(#1f6b31,#8fdc9f);border-radius:6px;padding:0 6px;font-size:12px;font-weight:600}
+.sum{position:sticky;top:84px;display:grid;gap:14px}
+.list{display:grid;gap:10px}
+.row{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.st{font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap;background:color-mix(in srgb,#e6a100 22%,transparent);color:light-dark(#7a5200,#ffcf6b)}
+.st.selesai{background:color-mix(in srgb,#2e8540 18%,transparent);color:light-dark(#1f6b31,#8fdc9f)}
+.st.batal,.st.lewat{background:var(--soft);color:var(--mut)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi div{background:color-mix(in srgb,var(--pan) 72%,transparent);border-radius:12px;padding:10px 12px;color:var(--ink)}
+.kpi b{display:block;font:800 22px Archivo,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.tog{display:flex;align-items:center;gap:14px;background:var(--pan);color:var(--ink);border-radius:14px;padding:14px 16px;margin:20px 0 12px;flex-wrap:wrap}
+.sw{width:64px;height:36px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0003}
+.sw[aria-pressed=true]{background:#2e8540}
+.sw[aria-pressed=true]::after{transform:translateX(28px)}
+.cd{font:800 44px Archivo,sans-serif;color:var(--tom);font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbl th,.tbl td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-size:14px;color:var(--mut);font-weight:600}
+.tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr.off td:first-child{color:var(--mut);text-decoration:line-through}
+.tbl tr.hl td{background:var(--soft)}
+.tbl input[type=number]{max-width:140px}
+.tbl input[type=checkbox]{width:22px;height:22px;min-height:0}
+.tbl .btn{min-height:38px;padding:0 12px;font-size:14px}
+.addk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:14px}
+.how{background:var(--blue);color:var(--blueink)}
+.how .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.how ol{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:s}
+.how li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;counter-increment:s}
+.how li::before{content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--sun);color:var(--sunink);display:grid;place-items:center;font:800 18px Archivo,sans-serif}
+.how h3{margin-bottom:14px;font-size:22px}
+.how .c{background:color-mix(in srgb,var(--blueink) 9%,transparent);border-radius:16px;padding:22px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{font-weight:600;cursor:pointer;font-size:17px}
+details p{margin-top:8px;color:var(--mut)}
+footer{background:var(--sun);color:var(--sunink)}
+footer small{display:block;margin-top:8px;font-size:13px}
+.empty{background:var(--soft);border-radius:14px;padding:20px;text-align:center;color:var(--ink)}
+dialog{border:0;border-radius:16px;padding:0;background:var(--pan);color:var(--ink);width:min(480px,calc(100vw - 24px))}
+dialog::backdrop{background:#0008}
+#dForm{padding:22px;display:grid;gap:14px}
+#dForm .acts{justify-content:flex-end}
+.stars{display:flex;gap:6px}
+.stars button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:none;font-size:22px;cursor:pointer;color:var(--mut)}
+.stars button.on{background:#ffc53d;border-color:#ffc53d;color:#1d1a16}
+#chat{width:min(520px,calc(100vw - 24px))}
+.ch{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:min(80vh,680px)}
+.ch-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:center}
+.msgs{overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px;background:var(--soft);min-height:220px}
+.m{max-width:82%;padding:8px 12px;border-radius:14px;font-size:15px;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--blue);color:var(--blueink);border-bottom-right-radius:4px}
+.m.them{align-self:flex-start;background:var(--pan);border:1px solid var(--line);border-bottom-left-radius:4px}
+.ch-f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 18px 16px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(160%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:50;transition:transform .25s;max-width:calc(100vw - 32px);font-size:15px}
+#toast.on{transform:translateX(-50%)}
+#toast button{background:none;border:0;color:var(--sun);font:700 15px Inter,sans-serif;cursor:pointer;min-height:36px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#toast,.sw::after{transition:none}}
+@media(max-width:900px){.hgrid,.two{grid-template-columns:minmax(0,1fr)}.sum{position:static}}
+@media(max-width:600px){.switch{min-width:0;width:100%}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.r2,.r3,.how .cols,.addk{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}.steps li{font-size:12px}.loc select{min-width:0;width:100%}.tbl{font-size:14px}.tbl thead{display:none}.tbl tr{display:grid;padding:10px 14px;border-bottom:1px solid var(--line)}.tbl td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:4px 0}.tbl td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="currentColor"/><circle cx="3" cy="16" r="3" fill="var(--sun)"/><circle cx="29" cy="16" r="3" fill="var(--sun)"/><path d="M10 16h12M17 11l5 5-5 5" stroke="var(--sun)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Suruhin</a>
+  <div class="switch" role="group" aria-label="Pilih peran">
+    <button id="r-customer" data-role="customer">Customer</button>
+    <button id="r-freelancer" data-role="freelancer">Freelancer</button>
+    <button id="r-admin" data-role="admin">Admin</button>
+  </div>
+</div></nav>
+
+<!-- CUSTOMER -->
+<div data-v="customer" id="top">
+<header class="hero band"><div class="wrap hgrid">
+  <div>
+    <h1>Mau disuruh apa hari ini?</h1>
+    <p class="lead">Pilih jenis suruhan, tentukan titik ambil dan titik antar, lalu pilih freelancer mahasiswa UMS terdekat. Ongkir dihitung dari jarak dengan tarif per km freelancer itu.</p>
+    <div class="loc"><label for="myLoc">Lokasi kamu sekarang</label><select id="myLoc"></select></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+  <div class="card">
+    <div class="map" id="mapC"><svg aria-label="Peta posisi freelancer dan titik pesanan"></svg><span class="cap">Peta posisi, jalan tidak digambar</span></div>
+    <div class="in" id="trkCin"></div>
+  </div>
+</div></header>
+
+<section class="band" id="pesan"><div class="wrap">
+  <div class="sec-h"><h2>Detail suruhan</h2><p>Titik bisa dipilih dari daftar atau ditempel dari Google Maps. Total = harga jasa + ongkir sesuai jarak + biaya layanan. Uang barang titipan dibayar terpisah sesuai struk.</p></div>
+  <div class="two">
+    <form class="panel form" id="fOrder" novalidate>
+      <div class="r2">
+        <label for="oKat">Jenis suruhan <span class="hint">diatur oleh admin</span><select id="oKat"></select></label>
+        <label for="oBayar">Pembayaran<select id="oBayar"><option>Tunai</option><option>Transfer bank</option></select></label>
+      </div>
+      <label for="oIsi">Mau disuruh apa?<textarea id="oIsi" maxlength="300" placeholder="Contoh: belikan ayam geprek level 2 dan es jeruk, titip di depan kamar kos nomor 4."></textarea></label>
+      <div class="r2">
+        <div style="display:grid;gap:6px"><label for="oDari">Titik ambil atau beli<select id="oDari"></select></label><a class="glink" id="gDari" target="_blank" rel="noopener">Cek titik di Google Maps</a></div>
+        <div style="display:grid;gap:6px"><label for="oKe">Antar ke<select id="oKe"></select></label><a class="glink" id="gKe" target="_blank" rel="noopener">Cek titik di Google Maps</a></div>
+      </div>
+      <div class="lp" id="lp" hidden>
+        <b id="lpT">Tambah titik dari Google Maps</b>
+        <ol><li>Buka Google Maps, tekan lama (HP) atau klik kanan (laptop) di lokasi yang tepat.</li><li>Salin koordinat yang muncul, misalnya -7.558111, 110.771944. Link panjang Google Maps juga bisa ditempel.</li></ol>
+        <label for="nLink">Koordinat atau link Google Maps<input id="nLink" placeholder="-7.558111, 110.771944" autocomplete="off"></label>
+        <label for="nName">Nama titik<input id="nName" maxlength="40" placeholder="Contoh: Kos Melati, Gonilan"></label>
+        <p class="hint" id="nErr" role="alert"></p>
+        <div class="acts"><button type="button" class="btn" id="nSave">Simpan titik</button><button type="button" class="btn g" id="nCancel">Batal</button></div>
+      </div>
+      <div class="route" id="route"></div>
+      <label for="oTal">Perkiraan uang barang (Rp) <span class="hint">kosongkan kalau tidak ada barang dibeli</span><input id="oTal" type="number" min="0" step="1000" inputmode="numeric" placeholder="0"></label>
+      <div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><b>Pilih freelancer</b><div class="sorts" id="sorts"></div></div>
+        <div class="fls" id="fls"></div>
+      </div>
+      <div><b style="font-size:14px">Titik tersimpanmu</b><div class="saved" id="saved" style="margin-top:8px"></div></div>
+    </form>
+    <div class="sum">
+      <div class="panel" style="display:grid;gap:14px">
+        <h3>Rincian pembayaran</h3>
+        <div class="kv" id="rin"></div>
+        <p class="hint" id="oErr" role="alert"></p>
+        <button class="btn w" id="oGo" type="button">Pesan sekarang</button>
+        <a class="glink" id="gRoute" target="_blank" rel="noopener">Lihat rute di Google Maps</a>
+        <p class="hint">Jarak di sini perkiraan: jarak garis lurus dikali 1,3 untuk jalan. Harga terkunci saat dipesan.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <div class="sec-h"><h2>Pesanan saya</h2><p>Pesanan yang sedang berjalan dan riwayatmu.</p></div>
+  <div class="list" id="histC"></div>
+</div></section>
+</div>
+
+<!-- FREELANCER -->
+<div data-v="freelancer" hidden>
+<header class="hero band"><div class="wrap hgrid">
+  <div>
+    <h1 id="fHello">Halo, siap jadi freelancer?</h1>
+    <p class="lead">Nyalakan status siap, pasang harga jasa dan tarif ongkir per km, lalu terima pesanan dari mahasiswa di sekitarmu.</p>
+    <div class="tog"><button class="sw" id="swSiap" aria-label="Siap disuruh"></button><div style="flex:1"><b id="siapT">Siap disuruh</b><p class="who" id="siapS"></p></div><select id="myPos" aria-label="Posisimu sekarang" style="width:auto;min-width:220px"></select></div>
+    <div class="kpi" id="fKpi"></div>
+  </div>
+  <div class="card">
+    <div class="map" id="mapF"><svg aria-label="Peta posisi rute pesanan"></svg><span class="cap">Peta posisi, jalan tidak digambar</span></div>
+    <div class="in" id="trkFin"></div>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <div class="sec-h" style="margin-bottom:14px"><h2>Harga patokanmu</h2></div>
+    <p class="who" style="margin-bottom:14px">Customer melihat harga ini sebelum memesan. Total yang mereka bayar = harga jasa + ongkir (jarak titik ambil ke titik antar, dibulatkan ke atas per km, dikali tarifmu). Tidak boleh di bawah batas dari admin.</p>
+    <div style="overflow-x:auto"><table class="tbl" id="tarif"></table></div>
+    <p class="hint" id="tErr" role="alert" style="margin-top:8px"></p>
+    <button class="btn" id="tSave" style="margin-top:10px">Simpan patokan</button>
+  </div>
+  <div>
+    <div class="sec-h" style="margin-bottom:14px"><h2>Profil freelancer</h2></div>
+    <form class="panel form" id="fReg" novalidate>
+      <div class="r2">
+        <label for="pNama">Nama<input id="pNama" maxlength="40"></label>
+        <label for="pNim">NIM<input id="pNim" maxlength="12" placeholder="L200220001"></label>
+      </div>
+      <div class="r2">
+        <label for="pProdi">Program studi<input id="pProdi" maxlength="40"></label>
+        <label for="pWa">Nomor WhatsApp<input id="pWa" inputmode="tel" maxlength="16" placeholder="0812 0000 5555"></label>
+      </div>
+      <p class="hint" id="pErr" role="alert"></p>
+      <div><button class="btn">Simpan profil</button></div>
+    </form>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+  <div class="sec-h"><h2>Pesanan yang kamu kerjakan</h2><p>Pesanan aktif dan riwayat penghasilan.</p></div>
+  <div class="list" id="histF"></div>
+</div></section>
+</div>
+
+<!-- ADMIN -->
+<div data-v="admin" hidden>
+<header class="hero band"><div class="wrap">
+  <h1>Panel admin</h1>
+  <p class="lead">Atur jenis suruhan, harga jasa minimal dan aturan ongkir. Freelancer memasang patokan mereka sendiri di atas batas ini.</p>
+  <div class="kpi" id="aKpi" style="margin-top:20px;max-width:640px"></div>
+</div></header>
+<section class="band"><div class="wrap">
+  <div class="sec-h"><h2>Aturan ongkir</h2><p>Ongkir = jarak dibulatkan ke atas per km × tarif per km freelancer, tidak kurang dari ongkir minimal. Titik ambil dan antar yang sama tidak dikenai ongkir.</p></div>
+  <form class="panel r3" id="cfgF" novalidate style="align-items:end;margin-bottom:28px">
+    <label for="cPer">Tarif per km minimal (Rp)<input id="cPer" type="number" min="500" step="500" inputmode="numeric"></label>
+    <label for="cMin">Ongkir minimal per pesanan (Rp)<input id="cMin" type="number" min="0" step="500" inputmode="numeric"></label>
+    <label for="cMax">Jarak maksimal (km)<input id="cMax" type="number" min="1" max="50" step="1" inputmode="numeric"></label>
+    <p class="hint" id="cErr" role="alert" style="grid-column:1/-1;margin:0"></p>
+    <div><button class="btn">Simpan aturan ongkir</button></div>
+  </form>
+  <div class="sec-h"><h2>Jenis suruhan</h2></div>
+  <form class="panel addk" id="aForm" novalidate><label for="aNama">Jenis baru<input id="aNama" maxlength="40" placeholder="Contoh: Cuci sepatu"></label><label for="aMin">Harga jasa minimal (Rp)<input id="aMin" type="number" min="1000" step="1000" value="5000" inputmode="numeric"></label><button class="btn">Tambah jenis</button><p class="hint" id="aErr" role="alert" style="grid-column:1/-1;margin:0"></p></form>
+  <div style="overflow-x:auto"><table class="tbl" id="katT"></table></div>
+  <p class="note">Jenis nonaktif hilang dari pilihan customer. Menaikkan batas minimal otomatis menaikkan patokan freelancer yang di bawahnya. Jenis yang sudah punya pesanan tidak bisa dihapus, nonaktifkan saja.</p>
+</div></section>
+</div>
+
+<section class="band how" id="cara"><div class="wrap">
+  <div class="sec-h"><h2>Cara kerjanya</h2></div>
+  <div class="cols">
+    <div class="c"><h3>Sebagai customer</h3><ol>
+      <li><p><b>Tentukan titik.</b> Pilih titik ambil dan titik antar dari daftar, atau tempel koordinat dari Google Maps.</p></li>
+      <li><p><b>Pilih freelancer.</b> Tiap freelancer menampilkan harga jasa dan ongkir untuk jarak pesananmu.</p></li>
+      <li><p><b>Lacak sampai tiba.</b> Chat kalau perlu, bayar saat diterima, lalu beri rating.</p></li>
+    </ol></div>
+    <div class="c"><h3>Sebagai freelancer</h3><ol>
+      <li><p><b>Pasang patokan</b>: harga jasa per jenis suruhan dan tarif ongkir per km.</p></li>
+      <li><p><b>Nyalakan "Siap disuruh"</b> dan pilih posisimu sekarang.</p></li>
+      <li><p><b>Terima pesanan dalam 30 detik</b>, buka rute di Google Maps, perbarui status sampai tiba.</p></li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap" style="max-width:860px">
+  <h2 style="margin-bottom:8px">Pertanyaan umum</h2>
+  <details><summary>Bagaimana ongkir dihitung?</summary><p>Dari jarak titik ambil ke titik antar. Jarak dibulatkan ke atas per km lalu dikali tarif per km freelancer yang kamu pilih, dengan ongkir minimal dari admin. Contoh: 2,4 km dengan tarif Rp2.500/km menjadi 3 × Rp2.500 = Rp7.500.</p></details>
+  <details><summary>Seberapa akurat jaraknya?</summary><p>Di prototipe ini jarak dihitung dari koordinat (garis lurus dikali 1,3 sebagai perkiraan belokan jalan). Di versi produksi, jarak jalan sebenarnya diambil dari Google Maps Distance Matrix API.</p></details>
+  <details><summary>Siapa yang menentukan harga?</summary><p>Freelancer memasang harga jasa dan tarif per km sendiri. Admin hanya menetapkan batas minimal dan jarak maksimal.</p></details>
+  <details><summary>Suruhan apa yang tidak boleh?</summary><p>Mengerjakan tugas, kuis atau ujian orang lain, titip absen, barang terlarang, dan apa pun yang melanggar aturan kampus.</p></details>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div class="logo" style="margin:0">Suruhin</div>
+  <small>Jasa suruh antar mahasiswa UMS, Pabelan, Kartasura.<br>Prototipe proyek mahasiswa, bukan layanan resmi UMS. Nama freelancer, pesanan, chat dan titik bertanda contoh di halaman ini hanya contoh. Koordinat UMS, Kartasura dan stasiun diambil dari data publik.</small>
+</div></footer>
+
+<dialog id="dlg"><form method="dialog" id="dForm"></form></dialog>
+<dialog id="chat" aria-label="Chat pesanan"><div class="ch" id="chatBox"></div></dialog>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo" hidden>Urungkan</button></div>
+
+<script>
+{
+const ME='Kamu';
+const PRE=[['UMS Pabelan (kampus utama)',-7.558111,110.771944],['Pusat Kartasura',-7.55194,110.73778],['Halte Kartasura',-7.551748,110.741402],['Stasiun Purwosari',-7.5617,110.7965],['Stasiun Solo Balapan',-7.556633,110.821187],['Stasiun Gawok',-7.58935,110.744468]].map(([n,lat,lng],i)=>({id:'p'+i,n,lat,lng,pre:1}));
+const ROAD=1.3;
+const KAT_SEED=[['Titip makanan',5000,1],['Print & fotokopi',5000,1],['Antar barang',7000,1],['Antre & urus berkas',10000,1],['Desain & editing',25000,1],['Les & tutor',25000,1],['Pindahan & bersih kos',30000,1],['Jasa joki tugas',5000,0]].map(([nama,min,aktif],i)=>({id:i+1,nama,min,aktif:!!aktif}));
+const PL0=[{id:'u1',n:'Kos saya (contoh)',lat:-7.5540,lng:110.7738}];
+const now0=Date.now();
+const LL=id=>{const p=[...PRE,...PL0].find(x=>x.id===id);return {n:p.n,lat:p.lat,lng:p.lng}};
+function seedOrder(o){o.dari=LL(o.dari);o.ke=LL(o.ke);o.awal=LL(o.awal);o.km=km(o.dari,o.ke);return o}
+const seed={role:'customer',loc:'u1',kat:KAT_SEED,places:PL0,cfg:{perKm:2000,ongMin:3000,maxKm:15},
+ me:{nama:'Kamu',nim:'L200220001',prodi:'Informatika',wa:'',siap:true,pos:'p0',perKm:2500,tarif:{1:6000,2:6000,3:8000,5:60000}},
+ fl:[
+  {id:'f1',nama:'Salsa',prodi:'DKV',rate:4.9,n:87,pos:'p0',siap:true,perKm:2500,tarif:{1:6000,2:6000,5:70000}},
+  {id:'f2',nama:'Bayu',prodi:'PJKR',rate:4.8,n:132,pos:'p2',siap:true,perKm:2000,tarif:{1:7000,3:8000,7:45000}},
+  {id:'f3',nama:'Galih',prodi:'Pendidikan Matematika',rate:4.8,n:40,pos:'p0',siap:true,perKm:3000,tarif:{2:5000,4:12000,6:35000}},
+  {id:'f4',nama:'Putri',prodi:'Ilmu Komunikasi',rate:4.7,n:25,pos:'p3',siap:true,perKm:2000,tarif:{1:5000,2:5000,3:7000,4:10000}},
+  {id:'f5',nama:'Fajar',prodi:'Informatika',rate:4.6,n:58,pos:'p0',siap:false,perKm:2500,tarif:{2:5000,5:50000}},
+  {id:'f6',nama:'Dewi',prodi:'Farmasi',rate:0,n:0,pos:'p1',siap:true,perKm:2000,tarif:{1:5000,2:5000,3:7000}}],
+ orders:[]};
+function hav(a,b){const r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r,s=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*6371*Math.asin(Math.sqrt(s))}
+function km(a,b){return Math.round(hav(a,b)*ROAD*10)/10}
+seed.orders=[
+  seedOrder({id:101,katId:1,kat:'Titip makanan',isi:'Ayam geprek level 2 dan es jeruk, titip di depan kamar nomor 4',dari:'p2',ke:'u1',awal:'p3',tal:18000,bayar:'Tunai',cust:ME,fl:'f4',flNama:'Putri',jasa:5000,perKm:2000,fee:1000,status:'antar',st:now0,chat:[{f:'fl',x:'Sudah aku beli kak, struknya Rp17.500. Lagi jalan ke kos.'}]}),
+  seedOrder({id:90,katId:2,kat:'Print & fotokopi',isi:'Print makalah 25 halaman',dari:'p0',ke:'p0',awal:'p0',tal:0,bayar:'Transfer bank',cust:ME,fl:'f1',flNama:'Salsa',jasa:6000,perKm:2500,fee:1000,status:'selesai',st:now0-86400000,rating:5,chat:[]}),
+  seedOrder({id:102,katId:2,kat:'Print & fotokopi',isi:'Print dan jilid laporan praktikum 40 halaman, jilid mika biru',dari:'p0',ke:'p3',awal:'p0',tal:0,bayar:'Tunai',cust:'Raka, Teknik Sipil',fl:'me',flNama:ME,jasa:6000,perKm:2500,fee:1000,status:'proses',st:now0,chat:[{f:'c',x:'File sudah aku kirim ke WA ya kak. Ketemu di pintu depan stasiun.'}]}),
+  seedOrder({id:80,katId:3,kat:'Antar barang',isi:'Ambil paket COD lalu antar ke kampus',dari:'p1',ke:'p0',awal:'p0',tal:85000,bayar:'Tunai',cust:'Dimas, Manajemen',fl:'me',flNama:ME,jasa:8000,perKm:2500,fee:1000,status:'selesai',st:now0-90000000,rating:5,chat:[]}),
+  seedOrder({id:79,katId:1,kat:'Titip makanan',isi:'Titip nasi padang 2 bungkus',dari:'p2',ke:'p0',awal:'p0',tal:30000,bayar:'Tunai',cust:'Rina, Psikologi',fl:'me',flNama:ME,jasa:6000,perKm:2500,fee:1000,status:'selesai',st:now0-172800000,rating:4,chat:[]})];
+const POOL=[{c:'Nadia, Farmasi',k:1,isi:'Titip nasi goreng pedas dan es teh',dari:'p1',ke:'p0',tal:15000},{c:'Laila, Akuntansi',k:3,isi:'Antar map berkas, titip di pos satpam',dari:'u1',ke:'p0',tal:0},{c:'Hana, Teknik Kimia',k:2,isi:'Print modul 30 halaman bolak-balik, antar ke stasiun',dari:'p0',ke:'p3',tal:0},{c:'Arif, Elektro',k:5,isi:'Edit poster lomba, ganti tanggal dan logo sponsor',dari:'p0',ke:'p0',tal:0}];
+const K='suruhin-v4';
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.orders)||!S.cfg)S=JSON.parse(JSON.stringify(seed));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const fk=k=>k<1?Math.round(k*1000)+' m':k.toLocaleString('id-ID',{maximumFractionDigits:1})+' km';
+const etaM=k=>Math.max(3,Math.round(k/0.4)+2);
+const first=n=>String(n).split(',')[0];
+const short=(s,n=26)=>s.length>n?s.slice(0,n-1)+'…':s;
+const aktif=()=>S.kat.filter(k=>k.aktif);
+const katById=id=>S.kat.find(k=>k.id===+id);
+const places=()=>[...PRE,...S.places];
+const plc=id=>places().find(p=>p.id===id)||PRE[0];
+const ll=p=>({n:p.n,lat:p.lat,lng:p.lng});
+const gq=p=>`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+const gdir=(a,b)=>`https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=driving`;
+const ong=(perKm,k)=>k<=0.05?0:Math.max(S.cfg.ongMin,Math.ceil(k)*perKm);
+const ACTIVE=['cari','terima','proses','antar','tiba'];
+const DUR={cari:2500,terima:7000,proses:6000,antar:12000};
+const NEXT={cari:'terima',terima:'proses',proses:'antar',antar:'tiba'};
+const STL={masuk:'Pesanan masuk',cari:'Menunggu diterima',terima:'Menuju titik ambil',proses:'Sedang dikerjakan',antar:'Sedang diantar',tiba:'Sampai tujuan',selesai:'Selesai',batal:'Dibatalkan',lewat:'Terlewat'};
+const STEPS=[['terima','Diterima'],['proses','Dikerjakan'],['antar','Diantar'],['tiba','Sampai'],['selesai','Selesai']];
+let sortM='dekat',selFl='auto',trkId=null,CH=null,nextSpawn=Date.now()+9000,lpFor=null;
+
+const myDone=()=>S.orders.filter(o=>o.fl==='me'&&o.status==='selesai');
+const earn=o=>o.jasa+o.ong;
+const total=o=>o.jasa+o.ong+o.fee+(+o.tal||0);
+const avgRate=()=>{const r=myDone().filter(o=>o.rating);return r.length?+(r.reduce((a,o)=>a+o.rating,0)/r.length).toFixed(1):0};
+const meFl=()=>({id:'me',nama:S.me.nama==='Kamu'?ME:S.me.nama,prodi:S.me.prodi,rate:avgRate(),n:myDone().length,pos:S.me.pos,siap:S.me.siap,tarif:S.me.tarif,perKm:S.me.perKm});
+const flById=id=>id==='me'?meFl():(S.fl.find(f=>f.id===id)||{nama:'?',prodi:'',rate:0,n:0,pos:'p0',tarif:{},perKm:2000});
+for(const o of S.orders)if(o.ong==null)o.ong=ong(o.perKm,o.km);
+
+const ICON=[[/makan/i,'<path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/>'],[/print|foto/i,'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'],[/antar|paket/i,'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'],[/antre|berkas/i,'<path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 13h7M9 17h5"/>'],[/desain|edit/i,'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],[/les|tutor/i,'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'],[/pindah|bersih|kos/i,'<path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/>'],[/^auto$/,'<circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/>']];
+const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(ICON.find(([r])=>r.test(n))||[0,'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>'])[1]}</svg>`;
+
+let tTimer,undoFn=null;
+function toast(msg,undo){$('tMsg').textContent=msg;undoFn=undo||null;$('tUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:4000)}
+$('tUndo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')};
+
+/* coordinates from Google Maps text */
+function parseLL(s){
+  s=decodeURIComponent(String(s||'').trim());
+  let m=s.match(/(\d{1,2})°\s*(\d{1,2})['′]\s*([\d.]+)["″]?\s*([NS])\s*,?\s*(\d{1,3})°\s*(\d{1,2})['′]\s*([\d.]+)["″]?\s*([EW])/i);
+  if(m){const d=(a,b,c,h)=>(+a+ +b/60+ +c/3600)*(/[SW]/i.test(h)?-1:1);return {lat:d(m[1],m[2],m[3],m[4]),lng:d(m[5],m[6],m[7],m[8])}}
+  m=s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/)||s.match(/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||s.match(/[?&](?:q|query|ll|destination|daddr|center)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/i)||s.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+  return m?{lat:+m[1],lng:+m[2]}:null;
+}
+
+/* candidates */
+function route(){const a=plc($('oDari').value),b=plc($('oKe').value);return {a,b,k:km(a,b)}}
+function cands(katId){
+  const {a,k}=route();
+  const list=S.fl.filter(f=>f.siap&&f.tarif[katId]>0).map(f=>{const m=km(plc(f.pos),a),o=ong(f.perKm,k);return {f,m,j:f.tarif[katId],o,t:f.tarif[katId]+o}});
+  const by={dekat:(x,y)=>x.m-y.m,murah:(x,y)=>x.t-y.t||x.m-y.m,rating:(x,y)=>(y.f.rate||0)-(x.f.rate||0)||x.m-y.m};
+  return list.sort(by[sortM]);
+}
+function chosen(){const c=cands(+$('oKat').value);if(!c.length)return null;const near=[...c].sort((x,y)=>x.m-y.m)[0];return selFl==='auto'?near:(c.find(x=>x.f.id===selFl)||near)}
+
+/* true-scale position map */
+function lerp(a,b,t){return {lat:a.lat+(b.lat-a.lat)*t,lng:a.lng+(b.lng-a.lng)*t}}
+function runnerLL(o){
+  const auto=o.fl!=='me',fr=k=>auto?Math.min(1,(Date.now()-o.st)/DUR[k]):.5;
+  if(o.status==='masuk'||o.status==='cari')return o.awal;
+  if(o.status==='terima')return lerp(o.awal,o.dari,fr('terima'));
+  if(o.status==='proses')return o.dari;
+  if(o.status==='antar')return lerp(o.dari,o.ke,fr('antar'));
+  return o.ke;
+}
+function drawMap(el,o,near){
+  const svg=el.querySelector('svg'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;
+  const pts=o?[o.awal,o.dari,o.ke]:[...near.map(f=>plc(f.pos)),plc(S.loc)];
+  const lat0=pts.reduce((a,p)=>a+p.lat,0)/pts.length,cs=Math.cos(lat0*Math.PI/180);
+  const X=p=>p.lng*cs*111.32,Y=p=>-p.lat*110.57;
+  let x1=Math.min(...pts.map(X)),x2=Math.max(...pts.map(X)),y1=Math.min(...pts.map(Y)),y2=Math.max(...pts.map(Y));
+  const ms=1.2;if(x2-x1<ms){const c=(x1+x2)/2;x1=c-ms/2;x2=c+ms/2}if(y2-y1<ms*.6){const c=(y1+y2)/2;y1=c-ms*.3;y2=c+ms*.3}
+  const pad=48,sc=Math.min((W-2*pad)/(x2-x1),(H-2*pad)/(y2-y1)),cx=(x1+x2)/2,cy=(y1+y2)/2;
+  const P=p=>[W/2+(X(p)-cx)*sc,H/2+(Y(p)-cy)*sc];
+  const nice=[.25,.5,1,2,5,10,20].find(v=>v*sc>=70)||20;
+  let s='';
+  const gx0=Math.floor((cx-W/2/sc)/nice)*nice,gy0=Math.floor((cy-H/2/sc)/nice)*nice;
+  for(let g=gx0;g<cx+W/2/sc;g+=nice){const x=W/2+(g-cx)*sc;s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="var(--grid)" stroke-width="1"/>`}
+  for(let g=gy0;g<cy+H/2/sc;g+=nice){const y=H/2+(g-cy)*sc;s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`}
+  for(const p of places()){const [x,y]=P(p);if(x>-10&&x<W+10&&y>-10&&y<H+10)s+=`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="var(--blk)"/>`}
+  const lab=(x,y,t,dy)=>`<text x="${Math.max(80,Math.min(W-80,x))}" y="${Math.max(16,Math.min(H-34,y+dy))}" text-anchor="middle">${esc(short(t))}</text>`;
+  if(o){
+    const a=P(o.awal),b=P(o.dari),c=P(o.ke),r=P(runnerLL(o)),same=o.dari.lat===o.ke.lat&&o.dari.lng===o.ke.lng;
+    s+=`<path d="M${a}L${b}" stroke="var(--mut)" stroke-width="3" stroke-dasharray="6 6" fill="none"/><path d="M${b}L${c}" stroke="var(--blue)" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+    s+=`<circle cx="${b[0]}" cy="${b[1]}" r="8" fill="var(--ink)"/><circle cx="${c[0]}" cy="${c[1]}" r="11" fill="var(--tom)"/><circle cx="${c[0]}" cy="${c[1]}" r="4" fill="#fff"/>`;
+    const close=Math.abs(b[0]-c[0])<150&&Math.abs(b[1]-c[1])<36;
+    if(!same)s+=lab(b[0],b[1],'Ambil: '+o.dari.n,b[1]<=c[1]||!close?-16:30);
+    s+=lab(c[0],c[1],(same?'Lokasi: ':'Antar: ')+o.ke.n,close&&!same&&b[1]<=c[1]?30:-18);
+    s+=`<circle cx="${r[0]}" cy="${r[1]}" r="13" fill="var(--blue)" stroke="var(--pan)" stroke-width="3"/><text x="${r[0]}" y="${r[1]+4.5}" text-anchor="middle" style="fill:var(--blueink);stroke:none;font-size:12px">${esc(first(o.flNama||'?')[0])}</text>`;
+  }else{
+    for(const f of near){const [x,y]=P(plc(f.pos));s+=`<circle cx="${x}" cy="${y}" r="11" fill="var(--blue)" stroke="var(--pan)" stroke-width="3"/><text x="${x}" y="${y+4.5}" text-anchor="middle" style="fill:var(--blueink);stroke:none;font-size:12px">${esc(f.nama[0])}</text>`}
+    const [mx,my]=P(plc(S.loc));s+=`<circle cx="${mx}" cy="${my}" r="11" fill="var(--tom)"/><circle cx="${mx}" cy="${my}" r="4" fill="#fff"/>`+lab(mx,my,'Kamu: '+plc(S.loc).n,-18);
+  }
+  const L=nice*sc;s+=`<g transform="translate(14,${H-16})"><path d="M0 -6V0H${L}V-6" stroke="var(--ink)" stroke-width="2" fill="none"/><text x="${L/2}" y="-10" text-anchor="middle" style="font-size:12px">${nice<1?nice*1000+' m':nice+' km'}</text></g>`;
+  svg.innerHTML=s;
+}
+let mapO={};
+function drawMaps(){drawMap($('mapC'),mapO.c,mapO.cx);drawMap($('mapF'),mapO.f)}
+const roMap=new ResizeObserver(drawMaps);roMap.observe($('mapC'));roMap.observe($('mapF'));
+
+/* customer */
+function steps(o){const i=STEPS.findIndex(s=>s[0]===o.status);return `<ol class="steps">${STEPS.map((s,j)=>`<li class="${i>=j?'on':''}">${s[1]}</li>`).join('')}</ol>`}
+function rincian(o,f){return `<div class="kv"><div><span>Jasa ${esc(f)}</span><b>${rp(o.jasa)}</b></div><div><span>Ongkir ${fk(o.km)} × ${rp(o.perKm)}/km</span><b>${rp(o.ong)}</b></div><div><span>Biaya layanan</span><b>${rp(o.fee)}</b></div>${o.tal?`<div><span>Perkiraan uang barang</span><b>${rp(o.tal)}</b></div>`:''}<div class="tot"><span>Total · ${esc(o.bayar)}</span><b>${rp(total(o))}</b></div></div>`}
+function statusLine(o,f){
+  const rest=o.status==='terima'?etaM(km(runnerLL(o),o.dari))+etaM(o.km):etaM(km(runnerLL(o),o.ke));
+  return {cari:`Menunggu ${esc(f.nama)} menerima`,terima:`${esc(f.nama)} menuju titik ambil`,proses:`${esc(f.nama)} sedang mengerjakan`,antar:`${esc(f.nama)} sedang mengantar`,tiba:`${esc(f.nama)} sudah sampai`}[o.status]+`<div class="who" style="margin-top:6px;font:500 14px Inter,sans-serif">${o.status==='tiba'?'Di '+esc(o.ke.n)+'. Konfirmasi kalau sudah kamu terima.':o.status==='cari'?'Biasanya kurang dari 1 menit':'Perkiraan tiba ± '+rest+' menit'}</div>`;
+}
+function renderTracker(){
+  const act=S.orders.filter(o=>o.cust===ME&&ACTIVE.includes(o.status));
+  const o=act.find(x=>x.id===trkId)||act[0],box=$('trkCin');
+  if(!o){
+    const me=plc(S.loc),near=S.fl.filter(f=>f.siap).map(f=>({f,m:km(plc(f.pos),me)})).sort((a,b)=>a.m-b.m).slice(0,4);
+    mapO.c=null;mapO.cx=near.map(x=>x.f);
+    box.innerHTML=`<h3>${near.length} freelancer siap di dekatmu</h3>`+near.map(({f,m})=>`<div class="person"><div class="av">${esc(f.nama[0])}</div><div class="nm"><b>${esc(f.nama)}</b> <span class="who">${esc(f.prodi)}</span><div class="who">${f.rate?'★ '+f.rate+' · '+f.n+' selesai':'<span class="new">Baru</span>'} · ${fk(m)} darimu · ${rp(f.perKm)}/km</div></div></div>`).join('')+`<a class="btn" href="#pesan">Buat pesanan</a>`;
+    return;
+  }
+  const f=flById(o.fl);mapO.c=o;mapO.cx=null;
+  box.innerHTML=`<div class="big">${statusLine(o,f)}</div>${steps(o)}
+   <div class="person"><div class="av">${esc(f.nama[0])}</div><div class="nm"><b>${esc(f.nama)}</b> <span class="who">${esc(f.prodi)}</span><div class="who">${f.rate?'★ '+f.rate:'Freelancer baru'} · ${esc(o.kat)}</div></div><button class="btn g" data-chat="${o.id}">Chat${o.unread?'<span class="dot">baru</span>':''}</button></div>
+   <p style="font-size:15px">${esc(o.isi)}</p>
+   <p class="who">${esc(o.dari.n)} → ${esc(o.ke.n)} · ${fk(o.km)} · <a href="${gdir(o.dari,o.ke)}" target="_blank" rel="noopener">rute di Google Maps</a></p>
+   ${rincian(o,f.nama)}
+   <div class="acts">${o.status==='cari'?`<button class="btn g" data-cancel="${o.id}">Batalkan</button>`:''}${o.status==='tiba'?`<button class="btn" data-recv="${o.id}">Pesanan diterima</button>`:''}${act.filter(x=>x!==o).map(x=>`<button class="btn g" data-trk="${x.id}">Lihat: ${esc(x.kat)}</button>`).join('')}</div>`;
+}
+function renderTiles(){
+  const {k}=route();
+  $('tiles').innerHTML=aktif().map(t=>{const c=S.fl.filter(f=>f.siap&&f.tarif[t.id]>0).map(f=>f.tarif[t.id]);return `<button class="tile" data-pick="${t.id}" aria-pressed="${+$('oKat').value===t.id}"><span class="ic">${ico(t.nama)}</span><b>${esc(t.nama)}</b><span>${c.length?'jasa mulai '+rp(Math.min(...c)):'belum ada freelancer'}</span></button>`}).join('');
+}
+function placeOpts(sel,extra){
+  const cur=sel.value;
+  sel.innerHTML=`<optgroup label="Tempat umum">${PRE.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}</optgroup>`+(S.places.length?`<optgroup label="Titik tersimpan">${S.places.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</optgroup>`:'')+(extra?'<option value="__new">+ Tambah titik dari Google Maps…</option>':'');
+  if(places().some(p=>p.id===cur))sel.value=cur;
+}
+function renderRoute(){
+  const {a,b,k}=route(),max=S.cfg.maxKm;
+  $('gDari').href=gq(a);$('gKe').href=gq(b);$('gRoute').href=gdir(a,b);
+  $('route').innerHTML=`<span>Jarak titik ambil → antar</span><b>${k<=0.05?'Lokasi sama':fk(k)}</b><span class="who">${k>max?'Melebihi batas '+max+' km':k<=0.05?'tanpa ongkir':'± '+etaM(k)+' menit motor'}</span>`;
+  $('saved').innerHTML=S.places.length?S.places.map(p=>`<span>${esc(p.n)} <a class="glink" href="${gq(p)}" target="_blank" rel="noopener">peta</a><button type="button" data-delp="${esc(p.id)}" aria-label="Hapus ${esc(p.n)}">×</button></span>`).join(''):'<span class="who" style="border:0;background:none;padding:0">Belum ada. Tambahkan lewat pilihan "+ Tambah titik dari Google Maps".</span>';
+}
+function renderPicker(){
+  const kid=+$('oKat').value,c=cands(kid),ch=chosen(),{a,b,k}=route(),over=k>S.cfg.maxKm;
+  $('sorts').innerHTML=[['dekat','Terdekat'],['murah','Termurah'],['rating','Rating']].map(([v,l])=>`<button type="button" class="chip" data-sort="${v}" aria-pressed="${sortM===v}">${l}</button>`).join('');
+  $('fls').innerHTML=c.length?`<button type="button" class="flc" data-fl="auto" aria-pressed="${selFl==='auto'}"><div class="av" style="background:var(--tom);color:#fff">${ico('auto')}</div><div><b>Otomatis, yang terdekat</b><div class="who">Dikirim ke ${esc(ch.f.nama)}, ${fk(ch.m)} dari titik ambil</div></div><div class="pr">${rp(ch.t)}<small>jasa + ongkir</small></div></button>`+c.map(({f,m,j,o,t})=>`<button type="button" class="flc" data-fl="${f.id}" aria-pressed="${selFl===f.id}"><div class="av">${esc(f.nama[0])}</div><div><b>${esc(f.nama)}</b> <span class="who">${esc(f.prodi)}</span><div class="who">${f.rate?'★ '+f.rate+' · '+f.n+' selesai':'<span class="new">Baru</span>'} · ${fk(m)} dari titik ambil · jasa ${rp(j)} + ongkir ${rp(o)} (${rp(f.perKm)}/km)</div></div><div class="pr">${rp(t)}<small>± ${etaM(m)+etaM(k)} menit</small></div></button>`).join(''):`<div class="empty">Belum ada freelancer yang siap untuk jenis ini.</div>`;
+  const tal=+$('oTal').value||0;
+  if(ch){const o={jasa:ch.j,ong:ch.o,perKm:ch.f.perKm,km:k,fee:1000,tal,bayar:$('oBayar').value};$('rin').innerHTML=rincian(o,ch.f.nama)}else $('rin').innerHTML='<p class="who">Pilih jenis dan freelancer dulu.</p>';
+  $('oGo').disabled=!ch||over;
+  $('oErr').textContent=over?`Jarak ${fk(k)} melebihi batas layanan ${S.cfg.maxKm} km.`:'';
+}
+function rowO(o,side){
+  const f=flById(o.fl),who=side==='c'?'Freelancer '+f.nama:'Customer '+o.cust;
+  let acts='';
+  if(ACTIVE.includes(o.status))acts=`<button class="btn g" data-chat="${o.id}">Chat${o.unread?'<span class="dot">baru</span>':''}</button>`+(side==='c'?`<button class="btn g" data-trk="${o.id}">Lacak</button>`:`<a class="btn g" href="${gdir(o.dari,o.ke)}" target="_blank" rel="noopener">Rute</a>`);
+  if(o.status==='selesai'&&side==='c')acts=`<button class="btn g" data-again="${o.id}">Pesan lagi</button>`;
+  return `<div class="row"><div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mut)"><span class="st ${o.status}">${STL[o.status]}</span><span>${esc(o.kat)} · ${esc(o.dari.n)}${o.km>0.05?' → '+esc(o.ke.n)+' · '+fk(o.km):''}</span></div><h3 style="margin-top:6px;font-size:17px">${esc(o.isi)}</h3><p class="who" style="margin-top:4px">${esc(who)} · <b style="color:var(--tom)">${rp(side==='c'?total(o):earn(o))}</b>${side==='f'?' (jasa '+rp(o.jasa)+' + ongkir '+rp(o.ong)+')':''}${o.rating?' · '+'★'.repeat(o.rating):''}</p></div><div class="acts">${acts}</div></div>`;
+}
+function renderHistC(){const l=S.orders.filter(o=>o.cust===ME&&o.status!=='lewat').sort((a,b)=>b.st-a.st);$('histC').innerHTML=l.length?l.map(o=>rowO(o,'c')).join(''):'<div class="empty">Belum ada pesanan.</div>'}
+
+/* freelancer */
+function renderFree(){
+  const m=meFl(),done=myDone();
+  $('fHello').textContent='Halo, '+(m.nama===ME?'freelancer':first(m.nama))+'!';
+  $('swSiap').setAttribute('aria-pressed',S.me.siap);
+  $('siapT').textContent=S.me.siap?'Siap disuruh':'Sedang istirahat';
+  const nk=Object.keys(S.me.tarif).filter(k=>katById(k)?.aktif&&S.me.tarif[k]>0).length;
+  $('siapS').textContent=S.me.siap?`Terlihat untuk ${nk} jenis suruhan · ongkir ${rp(S.me.perKm)}/km`:'Customer tidak bisa memesan ke kamu';
+  $('fKpi').innerHTML=`<div><b>${rp(done.reduce((a,o)=>a+earn(o),0))}</b><span>total penghasilan</span></div><div><b>${done.length}</b><span>pesanan selesai</span></div><div><b>${m.rate||'–'}</b><span>rating kamu</span></div>`;
+  const inc=S.orders.find(o=>o.fl==='me'&&o.status==='masuk');
+  const act=S.orders.filter(o=>o.fl==='me'&&o.cust!==ME&&ACTIVE.includes(o.status));
+  const o=inc||act[0],box=$('trkFin');mapO.f=o||null;
+  if(!o){box.innerHTML=`<div class="big">${S.me.siap?'Menunggu pesanan masuk':'Kamu sedang istirahat'}</div><p class="who">${S.me.siap?'Pesanan dari customer di sekitar '+esc(plc(S.me.pos).n)+' akan muncul di sini. Kamu punya 30 detik untuk menerimanya.':'Nyalakan "Siap disuruh" untuk mulai menerima pesanan.'}</p>`;return}
+  const head=`<div class="person"><div class="av" style="background:var(--tom);color:#fff">${esc(o.cust[0])}</div><div class="nm"><b>${esc(o.cust)}</b><div class="who">${esc(o.kat)} · ${fk(km(o.awal,o.dari))} ke titik ambil</div></div><button class="btn g" data-chat="${o.id}">Chat${o.unread?'<span class="dot">baru</span>':''}</button></div><p style="font-size:15px">${esc(o.isi)}</p><div class="kv"><div><span>Rute</span><b style="white-space:normal;text-align:right">${esc(o.dari.n)}${o.km>0.05?' → '+esc(o.ke.n):''}</b></div><div><span>Jarak antar</span><b>${fk(o.km)}</b></div>${o.tal?`<div><span>Talangan uang barang</span><b>${rp(o.tal)}</b></div>`:''}<div><span>Jasa + ongkir</span><b>${rp(o.jasa)} + ${rp(o.ong)}</b></div><div class="tot"><span>Penghasilanmu · ${esc(o.bayar)}</span><b>${rp(earn(o))}</b></div></div><a class="glink" href="${gdir(o.awal,o.dari)}" target="_blank" rel="noopener">Navigasi ke titik ambil</a> <a class="glink" href="${gdir(o.dari,o.ke)}" target="_blank" rel="noopener">Navigasi ke titik antar</a>`;
+  if(o.status==='masuk'){box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div class="big">Pesanan masuk</div><span class="cd" data-cd="${o.id}">30</span></div>`+head+`<div class="acts"><button class="btn g" data-dec="${o.id}">Tolak</button><button class="btn" data-acp="${o.id}" style="flex:1">Terima pesanan</button></div>`;return}
+  const nx={terima:['Sudah di titik ambil, mulai kerjakan','proses'],proses:['Mulai antar','antar'],antar:['Sudah sampai','tiba']}[o.status];
+  box.innerHTML=`<div class="big">${STL[o.status]}</div>${steps(o)}`+head+`<div class="acts">${nx?`<button class="btn w" data-adv="${o.id}:${nx[1]}">${nx[0]}</button>`:'<button class="btn w" disabled>Menunggu konfirmasi customer</button>'}${act.length>1?`<span class="who">+${act.length-1} pesanan aktif lain di bawah</span>`:''}</div>`;
+}
+function renderTarif(){
+  $('tarif').innerHTML=`<thead><tr><th>Patokan</th><th style="text-align:right">Minimal</th><th>Harga kamu (Rp)</th><th>Terima</th></tr></thead><tbody><tr class="hl"><td data-l="Patokan"><b>Ongkir per km</b></td><td class="n" data-l="Minimal">${rp(S.cfg.perKm)}</td><td data-l="Harga kamu"><input type="number" step="500" min="${S.cfg.perKm}" id="tPer" value="${S.me.perKm}" inputmode="numeric" aria-label="Ongkir per km"></td><td data-l="Terima"><span class="who">wajib</span></td></tr>`+aktif().map(k=>{const v=S.me.tarif[k.id];return `<tr><td data-l="Patokan">Jasa ${esc(k.nama)}</td><td class="n" data-l="Minimal">${rp(k.min)}</td><td data-l="Harga kamu"><input type="number" step="1000" min="${k.min}" id="tf${k.id}" value="${v||k.min}" inputmode="numeric" aria-label="Patokan ${esc(k.nama)}"></td><td data-l="Terima"><input type="checkbox" id="tc${k.id}" ${v>0?'checked':''} aria-label="Terima ${esc(k.nama)}"></td></tr>`}).join('')+'</tbody>';
+}
+function renderHistF(){const l=S.orders.filter(o=>o.fl==='me'&&o.cust!==ME&&!['lewat','masuk'].includes(o.status)).sort((a,b)=>b.st-a.st);$('histF').innerHTML=l.length?l.map(o=>rowO(o,'f')).join(''):'<div class="empty">Belum ada pesanan.</div>'}
+
+/* admin */
+const usedK=id=>S.orders.filter(o=>o.katId===id).length;
+function renderAdmin(){
+  $('aKpi').innerHTML=`<div><b>${aktif().length}</b><span>jenis aktif</span></div><div><b>${S.fl.filter(f=>f.siap).length+(S.me.siap?1:0)}</b><span>freelancer siap</span></div><div><b>${S.orders.filter(o=>ACTIVE.includes(o.status)).length}</b><span>pesanan berjalan</span></div>`;
+  $('katT').innerHTML=`<thead><tr><th>Jenis suruhan</th><th style="text-align:right">Jasa minimal</th><th style="text-align:right">Freelancer</th><th style="text-align:right">Pesanan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>`+S.kat.map(k=>{const u=usedK(k.id),nf=S.fl.filter(f=>f.tarif[k.id]>0).length+(S.me.tarif[k.id]>0?1:0);return `<tr class="${k.aktif?'':'off'}"><td data-l="Jenis">${esc(k.nama)}</td><td class="n" data-l="Jasa minimal">${rp(k.min)}</td><td class="n" data-l="Freelancer">${nf}</td><td class="n" data-l="Pesanan">${u}</td><td data-l="Status"><span class="st ${k.aktif?'selesai':'batal'}">${k.aktif?'Aktif':'Nonaktif'}</span></td><td data-l="Aksi"><div class="acts"><button class="btn g" data-kedit="${k.id}">Ubah</button><button class="btn g" data-ktog="${k.id}">${k.aktif?'Nonaktifkan':'Aktifkan'}</button><button class="btn t" data-kdel="${k.id}" ${u?'disabled title="Sudah punya pesanan, nonaktifkan saja"':''}>Hapus</button></div></td></tr>`}).join('')+'</tbody>';
+}
+function fillCfg(){$('cPer').value=S.cfg.perKm;$('cMin').value=S.cfg.ongMin;$('cMax').value=S.cfg.maxKm}
+
+function renderKatOpts(){
+  const s=$('oKat'),cur=+s.value,l=aktif();
+  s.innerHTML=l.length?l.map(k=>`<option value="${k.id}">${esc(k.nama)}</option>`).join(''):'<option value="">Belum ada jenis aktif</option>';
+  if(l.some(k=>k.id===cur))s.value=cur;
+}
+function renderPlaces(){placeOpts($('oDari'),1);placeOpts($('oKe'),1);placeOpts($('myLoc'));placeOpts($('myPos'));$('myLoc').value=plc(S.loc).id;$('myPos').value=plc(S.me.pos).id}
+function render(){
+  for(const r of ['customer','freelancer','admin'])$('r-'+r).setAttribute('aria-pressed',S.role===r);
+  for(const v of document.querySelectorAll('[data-v]'))v.hidden=v.dataset.v!==S.role;
+  renderKatOpts();renderTiles();renderRoute();renderPicker();renderTracker();renderHistC();renderFree();renderHistF();renderAdmin();renderChat();drawMaps();save();
+}
+
+/* new place from Google Maps */
+function openLp(which){lpFor=which;$('lp').hidden=false;$('lpT').textContent='Tambah titik dari Google Maps untuk '+(which==='oDari'?'titik ambil':'titik antar');$('nErr').textContent='';$('nLink').focus()}
+function closeLp(){if(lpFor&&$(lpFor).value==='__new')$(lpFor).value=lpFor==='oDari'?'p0':plc(S.loc).id;lpFor=null;$('lp').hidden=true;render()}
+$('nSave').onclick=()=>{
+  const p=parseLL($('nLink').value),n=$('nName').value.trim();
+  if(/goo\.gl|maps\.app/i.test($('nLink').value)&&!p){$('nErr').textContent='Link pendek (maps.app.goo.gl) tidak bisa dibaca di sini. Buka link itu, lalu salin koordinat yang muncul saat kamu tekan lama titiknya.';return}
+  if(!p){$('nErr').textContent='Koordinat tidak terbaca. Contoh format: -7.558111, 110.771944';return}
+  if(p.lat<-7.95||p.lat>-7.25||p.lng<110.45||p.lng>111.15){$('nErr').textContent='Titik itu di luar area layanan Solo Raya.';return}
+  if(n.length<3){$('nErr').textContent='Beri nama titik minimal 3 huruf.';$('nName').focus();return}
+  const id='u'+Date.now();S.places.push({id,n,lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6)});
+  const f=lpFor;renderPlaces();$(f).value=id;lpFor=null;$('lp').hidden=true;$('nLink').value='';$('nName').value='';selFl='auto';render();toast('Titik "'+n+'" disimpan');
+};
+$('nCancel').onclick=closeLp;
+
+/* dialogs */
+function dialog(html,onOk){
+  const f=$('dForm');f.innerHTML=html;const dl=$('dlg');
+  f.onsubmit=e=>{e.preventDefault();if(onOk(f)!==false)dl.close()};
+  f.querySelector('[data-x]').onclick=()=>dl.close();
+  if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
+  const i=f.querySelector('input,.stars button');if(i)i.focus();
+}
+function receive(o){
+  const f=flById(o.fl);let v=5;
+  dialog(`<h3>Pesanan sudah diterima?</h3><p class="who">Bayar ${rp(total(o))} ke ${esc(f.nama)} (${esc(o.bayar)}${o.tal?', uang barang sesuai struk':''}), lalu beri rating.</p><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-label="${n} bintang" class="on">★</button>`).join('')}</div><div class="acts"><button type="button" class="btn g" data-x>Nanti</button><button class="btn">Selesai</button></div>`,()=>{o.status='selesai';o.rating=v;o.st=Date.now();const ff=S.fl.find(x=>x.id===o.fl);if(ff){ff.rate=ff.rate?+((ff.rate*ff.n+v)/(ff.n+1)).toFixed(1):v;ff.n++}render();toast('Terima kasih. Rating '+v+' untuk '+f.nama)});
+  $('stars').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;v=+b.dataset.v;for(const s of $('stars').children)s.classList.toggle('on',+s.dataset.v<=v)};
+}
+function checkKat(n,m,id){
+  if(n.length<3)return 'Nama jenis minimal 3 huruf.';
+  if(S.kat.some(k=>k.id!==id&&k.nama.toLowerCase()===n.toLowerCase()))return 'Jenis dengan nama itu sudah ada.';
+  if(!(m>=1000))return 'Harga minimal paling kecil Rp1.000.';
+  return '';
+}
+function raiseTo(id,m){let c=0;for(const t of [...S.fl.map(f=>f.tarif),S.me.tarif])if(t[id]>0&&t[id]<m){t[id]=m;c++}return c}
+function editKat(k){
+  dialog(`<h3>Ubah jenis suruhan</h3><label for="eNama">Nama jenis<input id="eNama" maxlength="40" value="${esc(k.nama)}"></label><label for="eMin">Harga jasa minimal (Rp)<input id="eMin" type="number" min="1000" step="1000" value="${k.min}"></label><p class="hint" id="eErr" role="alert"></p><div class="acts"><button type="button" class="btn g" data-x>Batal</button><button class="btn">Simpan</button></div>`,f=>{
+    const n=f.querySelector('#eNama').value.trim(),m=+f.querySelector('#eMin').value,err=checkKat(n,m,k.id);
+    if(err){f.querySelector('#eErr').textContent=err;return false}
+    k.nama=n;k.min=m;const c=raiseTo(k.id,m);render();renderTarif();toast(c?`Disimpan. ${c} patokan freelancer dinaikkan ke ${rp(m)}.`:'Jenis suruhan diperbarui');
+  });
+}
+
+/* chat */
+function openChat(o){CH=o;o.unread=false;const c=$('chat');if(!c.open){if(c.showModal)c.showModal();else c.setAttribute('open','')}render();$('cMsg')?.focus()}
+function renderChat(){
+  if(!CH||!$('chat').open)return;
+  const o=CH,cust=o.cust===ME,other=cust?flById(o.fl).nama:o.cust,keep=$('cMsg')?.value||'',foc=document.activeElement?.id==='cMsg';
+  const msgs=o.chat.map(m=>`<div class="m ${(m.f==='c')===cust?'me':'them'}">${esc(m.x)}</div>`).join('')||'<p class="who" style="text-align:center">Belum ada pesan.</p>';
+  $('chatBox').innerHTML=`<div class="ch-h"><div><h3>${esc(other)}</h3><p class="who" style="margin-top:4px">${esc(o.kat)} · ${STL[o.status]} · ${rp(total(o))}</p></div><button class="btn g" data-cx>Tutup</button></div><div class="msgs" id="msgs">${msgs}</div><form class="ch-f" id="cForm"><input id="cMsg" maxlength="300" placeholder="Tulis pesan" aria-label="Pesan" autocomplete="off"><button class="btn">Kirim</button></form>`;
+  $('cMsg').value=keep;if(foc)$('cMsg').focus();const m=$('msgs');m.scrollTop=m.scrollHeight;
+}
+$('chat').addEventListener('close',()=>{CH=null;render()});
+function sendMsg(){
+  const i=$('cMsg'),x=i.value.trim();if(!x||!CH)return;const o=CH,cust=o.cust===ME;
+  o.chat.push({f:cust?'c':'fl',x});i.value='';render();
+  setTimeout(()=>{o.chat.push({f:cust?'fl':'c',x:cust?(o.status==='tiba'?'Aku sudah di titik antar ya kak.':'Siap kak, dicatat.'):'Oke kak, makasih.'});if(CH!==o)o.unread=true;render()},1400);
+}
+
+/* simulation */
+function spawn(){
+  const ok=POOL.filter(p=>S.me.tarif[p.k]>0&&katById(p.k)?.aktif);if(!ok.length)return;
+  const p=ok[Math.floor(Math.random()*ok.length)],d=ll(plc(p.dari)),k2=ll(plc(p.ke)),kk=km(d,k2);
+  S.orders.push({id:Date.now(),katId:p.k,kat:katById(p.k).nama,isi:p.isi,dari:d,ke:k2,awal:ll(plc(S.me.pos)),km:kk,tal:p.tal,bayar:'Tunai',cust:p.c,fl:'me',flNama:ME,jasa:S.me.tarif[p.k],perKm:S.me.perKm,ong:ong(S.me.perKm,kk),fee:1000,status:'masuk',st:Date.now(),chat:[]});
+  toast('Pesanan masuk dari '+first(p.c)+': '+rp(S.me.tarif[p.k]+ong(S.me.perKm,kk)));
+}
+function tick(){
+  for(const el of document.querySelectorAll('[data-cd]')){const o=S.orders.find(x=>x.id===+el.dataset.cd);if(o)el.textContent=Math.max(0,30-Math.floor((Date.now()-o.st)/1000))}
+  drawMaps();
+}
+setInterval(()=>{
+  const now=Date.now();let ch=false;
+  for(const o of S.orders){
+    if(o.cust===ME&&o.fl!=='me'&&DUR[o.status]&&now-o.st>DUR[o.status]){o.status=NEXT[o.status];o.st=now;ch=true;const n=flById(o.fl).nama;
+      if(o.status==='terima'){o.chat.push({f:'fl',x:'Halo kak, pesanan aku terima. Otw ke '+o.dari.n+'.'});toast(n+' menerima pesananmu')}
+      if(o.status==='tiba')toast(n+' sudah sampai. Konfirmasi kalau pesanan sudah kamu terima.')}
+    if(o.fl==='me'&&o.status==='masuk'&&now-o.st>30000){o.status='lewat';ch=true;toast('Pesanan dari '+first(o.cust)+' terlewat');nextSpawn=now+15000}
+    if(o.fl==='me'&&o.cust!==ME&&o.status==='tiba'&&now-o.st>3500){o.status='selesai';o.rating=5;o.st=now;ch=true;toast(first(o.cust)+' mengonfirmasi. '+rp(earn(o))+' masuk ke penghasilanmu.')}
+  }
+  if(S.role==='freelancer'&&S.me.siap&&now>nextSpawn&&!S.orders.some(o=>o.fl==='me'&&o.status==='masuk')&&S.orders.filter(o=>o.fl==='me'&&o.cust!==ME&&ACTIVE.includes(o.status)).length<2){spawn();nextSpawn=now+25000;ch=true}
+  if(ch)render();else tick();
+},1000);
+
+/* events */
+document.addEventListener('submit',e=>{
+  const id=e.target.id;
+  if(id==='cForm'){e.preventDefault();sendMsg();return}
+  if(id==='cfgF'){e.preventDefault();const p=+$('cPer').value,m=+$('cMin').value,x=+$('cMax').value;
+    if(!(p>=500)){$('cErr').textContent='Tarif per km minimal paling kecil Rp500.';return}
+    if(!(m>=0)){$('cErr').textContent='Ongkir minimal tidak boleh negatif.';return}
+    if(!(x>=1&&x<=50)){$('cErr').textContent='Jarak maksimal antara 1 dan 50 km.';return}
+    $('cErr').textContent='';S.cfg={perKm:p,ongMin:m,maxKm:x};let c=0;for(const f of [...S.fl,S.me])if(f.perKm<p){f.perKm=p;c++}render();renderTarif();toast('Aturan ongkir disimpan'+(c?`. ${c} tarif per km freelancer dinaikkan ke ${rp(p)}.`:''));return}
+  if(id==='aForm'){e.preventDefault();const n=$('aNama').value.trim(),m=+$('aMin').value,err=checkKat(n,m,0);
+    if(err){$('aErr').textContent=err;$('aNama').focus();return}
+    $('aErr').textContent='';S.kat.push({id:Math.max(0,...S.kat.map(k=>k.id))+1,nama:n,min:m,aktif:true});render();renderTarif();toast('Jenis "'+n+'" ditambahkan. Freelancer bisa memasang patokannya.');$('aNama').value='';$('aNama').focus()}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+  if('cx' in ds){$('chat').close();return}
+  if(ds.role){S.role=ds.role;render();renderTarif();fillCfg();scrollTo(0,0);return}
+  if(ds.pick){$('oKat').value=ds.pick;selFl='auto';render();$('pesan').scrollIntoView();setTimeout(()=>$('oIsi').focus({preventScroll:true}),300);return}
+  if(ds.sort){sortM=ds.sort;renderPicker();return}
+  if(ds.fl){selFl=ds.fl;renderPicker();return}
+  if(ds.delp){const i=S.places.findIndex(p=>p.id===ds.delp),p=S.places[i];S.places.splice(i,1);renderPlaces();render();toast('Titik "'+p.n+'" dihapus',()=>{S.places.splice(i,0,p);renderPlaces();render()});return}
+  if(ds.chat){openChat(S.orders.find(o=>o.id===+ds.chat));return}
+  if(ds.trk){trkId=+ds.trk;render();scrollTo(0,0);return}
+  if(ds.cancel){const o=S.orders.find(x=>x.id===+ds.cancel);o.status='batal';o.st=Date.now();render();toast('Pesanan dibatalkan');return}
+  if(ds.recv){receive(S.orders.find(o=>o.id===+ds.recv));return}
+  if(ds.again){const o=S.orders.find(x=>x.id===+ds.again);if(katById(o.katId)?.aktif)$('oKat').value=o.katId;$('oIsi').value=o.isi;const fd=places().find(p=>p.lat===o.dari.lat&&p.lng===o.dari.lng),fe=places().find(p=>p.lat===o.ke.lat&&p.lng===o.ke.lng);if(fd)$('oDari').value=fd.id;if(fe)$('oKe').value=fe.id;$('oTal').value=o.tal||'';selFl='auto';render();$('pesan').scrollIntoView();return}
+  if(ds.acp){const o=S.orders.find(x=>x.id===+ds.acp);o.status='terima';o.st=Date.now();o.chat.push({f:'fl',x:'Halo kak, pesanan aku terima. Otw ke '+o.dari.n+'.'});render();toast('Pesanan diterima. Menuju '+o.dari.n);return}
+  if(ds.dec){const o=S.orders.find(x=>x.id===+ds.dec);o.status='lewat';nextSpawn=Date.now()+15000;render();toast('Pesanan ditolak');return}
+  if(ds.adv){const[id,s]=ds.adv.split(':'),o=S.orders.find(x=>x.id===+id);o.status=s;o.st=Date.now();render();if(s==='tiba')toast('Menunggu '+first(o.cust)+' mengonfirmasi');return}
+  if(ds.kedit){editKat(katById(ds.kedit));return}
+  if(ds.ktog){const k=katById(ds.ktog);k.aktif=!k.aktif;render();renderTarif();toast(`"${k.nama}" ${k.aktif?'diaktifkan':'dinonaktifkan'}`,()=>{k.aktif=!k.aktif;render();renderTarif()});return}
+  if(ds.kdel){const i=S.kat.findIndex(k=>k.id===+ds.kdel),k=S.kat[i];if(usedK(k.id))return;S.kat.splice(i,1);render();renderTarif();toast(`"${k.nama}" dihapus`,()=>{S.kat.splice(i,0,k);render();renderTarif()});return}
+});
+$('oGo').onclick=()=>{
+  const isi=$('oIsi').value.trim(),c=chosen(),k=katById($('oKat').value),{a,b,k:dk}=route();
+  if(!k){$('oErr').textContent='Belum ada jenis suruhan aktif.';return}
+  if(isi.length<5){$('oErr').textContent='Tulis dulu mau disuruh apa, minimal 5 huruf.';$('oIsi').focus();return}
+  if(!c){$('oErr').textContent='Belum ada freelancer siap untuk jenis ini.';return}
+  if(dk>S.cfg.maxKm){$('oErr').textContent='Jarak melebihi batas layanan.';return}
+  $('oErr').textContent='';
+  const o={id:Date.now(),katId:k.id,kat:k.nama,isi,dari:ll(a),ke:ll(b),awal:ll(plc(c.f.pos)),km:dk,tal:+$('oTal').value||0,bayar:$('oBayar').value,cust:ME,fl:c.f.id,flNama:c.f.nama,jasa:c.j,perKm:c.f.perKm,ong:c.o,fee:1000,status:'cari',st:Date.now(),chat:[]};
+  S.orders.push(o);trkId=o.id;$('oIsi').value='';$('oTal').value='';selFl='auto';render();scrollTo(0,0);toast('Pesanan dikirim ke '+c.f.nama);
+};
+for(const id of ['oDari','oKe'])$(id).addEventListener('change',e=>{if(e.target.value==='__new'){openLp(id);return}if(lpFor===id){lpFor=null;$('lp').hidden=true}selFl='auto';render()});
+for(const id of ['oKat','oTal','oBayar'])$(id).addEventListener('input',()=>{if(id==='oKat')selFl='auto';renderTiles();renderPicker()});
+$('myLoc').onchange=e=>{S.loc=e.target.value;$('oKe').value=S.loc;render()};
+$('myPos').onchange=e=>{S.me.pos=e.target.value;render();toast('Posisimu: '+plc(S.me.pos).n)};
+$('swSiap').onclick=()=>{S.me.siap=!S.me.siap;if(S.me.siap)nextSpawn=Date.now()+6000;render();toast(S.me.siap?'Kamu siap disuruh':'Status istirahat')};
+$('tSave').onclick=()=>{
+  const per=+$('tPer').value;if(!(per>=S.cfg.perKm)){$('tErr').textContent=`Ongkir per km tidak boleh di bawah ${rp(S.cfg.perKm)}.`;$('tPer').focus();return}
+  const t={};for(const k of aktif()){const on=$('tc'+k.id).checked,v=+$('tf'+k.id).value;if(!on)continue;if(!(v>=k.min)){$('tErr').textContent=`Patokan ${k.nama} tidak boleh di bawah ${rp(k.min)}.`;$('tf'+k.id).focus();return}t[k.id]=v}
+  for(const k of S.kat)if(!k.aktif&&S.me.tarif[k.id])t[k.id]=S.me.tarif[k.id];
+  $('tErr').textContent='';S.me.tarif=t;S.me.perKm=per;render();toast('Patokan harga disimpan');
+};
+$('fReg').onsubmit=e=>{
+  e.preventDefault();const n=$('pNama').value.trim(),nim=$('pNim').value.trim();
+  if(!n){$('pErr').textContent='Nama wajib diisi.';$('pNama').focus();return}
+  if(!/^[A-Za-z]\d{9}$/.test(nim)){$('pErr').textContent='Format NIM: satu huruf lalu 9 angka, contoh L200220001.';$('pNim').focus();return}
+  $('pErr').textContent='';Object.assign(S.me,{nama:n,nim,prodi:$('pProdi').value.trim(),wa:$('pWa').value.trim()});render();toast('Profil tersimpan');
+};
+
+renderPlaces();
+$('oDari').value='p2';$('oKe').value=plc(S.loc).id;
+$('pNama').value=S.me.nama==='Kamu'?'':S.me.nama;$('pNim').value=S.me.nim;$('pProdi').value=S.me.prodi;$('pWa').value=S.me.wa;
+render();renderTarif();fillCfg();
+}
+</script>
+</body>
+</html>
