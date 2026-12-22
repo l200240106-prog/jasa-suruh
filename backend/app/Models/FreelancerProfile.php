@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
@@ -86,5 +87,39 @@ class FreelancerProfile extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    /**
+     * @return HasMany<FreelancerCategory, $this>
+     */
+    public function skills(): HasMany
+    {
+        return $this->hasMany(FreelancerCategory::class);
+    }
+
+    /**
+     * @return BelongsToMany<Category, $this>
+     */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'freelancer_categories')
+            ->withPivot(['id', 'start_price', 'experience'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Portfolio, $this>
+     */
+    public function portfolios(): HasMany
+    {
+        return $this->hasMany(Portfolio::class);
+    }
+
+    /**
+     * @return HasMany<OrderRecommendation, $this>
+     */
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(OrderRecommendation::class);
     }
 }

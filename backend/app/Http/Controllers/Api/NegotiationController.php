@@ -9,6 +9,7 @@ use App\Models\Negotiation;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderWorkflowService;
+use App\Services\RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,6 +18,7 @@ class NegotiationController extends Controller
 {
     public function __construct(
         private readonly OrderWorkflowService $workflow,
+        private readonly RecommendationService $recommendations,
     ) {}
 
     public function index(Request $request, Order $order): JsonResponse
@@ -115,6 +117,8 @@ class NegotiationController extends Controller
         if ($order->status === Order::STATUS_OPEN) {
             $order->update(['status' => Order::STATUS_NEGOTIATING]);
         }
+
+        $this->recommendations->markChosen($order, $freelancer->id);
 
         if ($offerAmount !== null) {
             Message::query()->create([

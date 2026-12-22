@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Order;
 use App\Services\OrderWorkflowService;
+use App\Services\RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,7 @@ class OrderController extends Controller
 {
     public function __construct(
         private readonly OrderWorkflowService $workflow,
+        private readonly RecommendationService $recommendations,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -99,6 +101,8 @@ class OrderController extends Controller
             'platform_fee' => $this->workflow->getPlatformFee(),
             'status' => Order::STATUS_OPEN,
         ]);
+
+        $this->recommendations->generateForOrder($order);
 
         $order->load(['category:id,name,min_price', 'customer:id,name,email,phone']);
 
@@ -204,7 +208,14 @@ class OrderController extends Controller
             $dropoffLng,
         );
 
+        $categoryChanged = (int) $order->category_id !== $categoryId;
+
         $order->update($validated);
+
+        if ($categoryChanged) {
+            $this->recommendations->regenerateForOrder($order);
+        }
+
         $order->load(['category:id,name,min_price', 'customer:id,name,email,phone']);
 
         return response()->json([

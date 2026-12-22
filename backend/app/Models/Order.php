@@ -116,6 +116,14 @@ class Order extends Model
     }
 
     /**
+     * @return HasMany<OrderRecommendation, $this>
+     */
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(OrderRecommendation::class);
+    }
+
+    /**
      * Cari berdasarkan kode pesanan, isi, lokasi, kategori, customer, atau freelancer.
      *
      * @param  Builder<Order>  $query

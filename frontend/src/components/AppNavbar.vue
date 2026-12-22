@@ -30,14 +30,18 @@ const navByRole = computed(() => ({
   freelancer: [
     { key: 'dashboard', to: '/freelancer', label: 'Dashboard', short: 'Dashboard', icon: 'grid' },
     { key: 'status', to: '/freelancer/status', label: 'Status Siap Disuruh', short: 'Status', icon: 'power' },
+    { key: 'skills', to: '/freelancer/keahlian', label: 'Keahlian', short: 'Keahlian', icon: 'award' },
+    { key: 'portfolios', to: '/freelancer/portofolio', label: 'Portofolio', short: 'Portofolio', icon: 'image', mobile: false },
     { key: 'history', to: '/freelancer/riwayat', label: 'Riwayat & Penghasilan', short: 'Riwayat', icon: 'clock' },
     { key: 'profile', to: '/profil', label: 'Profil', short: 'Profil', icon: 'user' },
   ],
   admin: [
     { key: 'admin-orders', to: '/admin/pesanan', label: 'Semua Pesanan', short: 'Pesanan', icon: 'bag' },
+    { key: 'admin-categories', to: '/admin/kategori', label: 'Kategori Jasa', short: 'Kategori', icon: 'tag' },
+    { key: 'admin-job-distribution', to: '/admin/sebaran-job', label: 'Sebaran Job', short: 'Sebaran', icon: 'chart', mobile: false },
     { key: 'admin-users', to: '/admin/pengguna', label: 'Pengguna', short: 'Pengguna', icon: 'users' },
     { key: 'admin-verifications', to: '/admin/verifikasi', label: 'Verifikasi Freelancer', short: 'Verifikasi', icon: 'shield' },
-    { key: 'admin-places', to: '/admin/tempat', label: 'Tempat Umum', short: 'Tempat', icon: 'pin' },
+    { key: 'admin-places', to: '/admin/tempat', label: 'Tempat Umum', short: 'Tempat', icon: 'pin', mobile: false },
     { key: 'admin-settings', to: '/admin/pengaturan', label: 'Pengaturan', short: 'Atur', icon: 'gear', mobile: false },
     { key: 'profile', to: '/profil', label: 'Profil', short: 'Profil', icon: 'user' },
   ],
@@ -52,7 +56,11 @@ const ROUTE_KEYS = {
   'saved-places': 'places',
   'freelancer-register': 'join',
   'freelancer-status': 'status',
+  'freelancer-skills': 'skills',
+  'freelancer-portfolios': 'portfolios',
   'freelancer-history': 'history',
+  'admin-categories': 'admin-categories',
+  'admin-job-distribution': 'admin-job-distribution',
   'admin-users': 'admin-users',
   'admin-verifications': 'admin-verifications',
   'admin-places': 'admin-places',
@@ -283,8 +291,8 @@ const activeKey = computed(() => {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    min-width: 60px;
-    padding: 6px 8px;
+    min-width: 52px;
+    padding: 6px 6px;
     border-radius: 12px;
     font-size: 11px;
     font-weight: 600;

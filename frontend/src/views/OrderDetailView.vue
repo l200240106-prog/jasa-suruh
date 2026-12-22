@@ -203,6 +203,13 @@ onMounted(loadData)
 
               <div class="actions-row" style="margin-top: 1rem">
                 <RouterLink
+                  v-if="isCustomer && (order.status === 'open' || order.status === 'negotiating')"
+                  :to="`/pesanan/${order.id}/rekomendasi`"
+                  class="btn btn-caramel btn-sm"
+                >
+                  Lihat Rekomendasi Freelancer
+                </RouterLink>
+                <RouterLink
                   v-if="isCustomer && order.status === 'open'"
                   :to="`/pesanan/${order.id}/edit`"
                   class="btn btn-secondary btn-sm"
@@ -288,7 +295,14 @@ onMounted(loadData)
                     <span class="avatar">{{ initials(nego.freelancer_profile?.user?.name) }}</span>
                     <div>
                       <div class="actions-row">
-                        <strong>{{ nego.freelancer_profile?.user?.name || 'Freelancer' }}</strong>
+                        <RouterLink
+                          v-if="nego.freelancer_profile?.id"
+                          :to="`/profil-freelancer/${nego.freelancer_profile.id}`"
+                          class="card-link"
+                        >
+                          <strong>{{ nego.freelancer_profile?.user?.name || 'Freelancer' }}</strong>
+                        </RouterLink>
+                        <strong v-else>{{ nego.freelancer_profile?.user?.name || 'Freelancer' }}</strong>
                         <StatusBadge
                           :label="negotiationStatusLabel(nego.status)"
                           :tone="negotiationStatusTone(nego.status)"
@@ -341,7 +355,14 @@ onMounted(loadData)
             <div class="card-panel-body meta-list">
               <div>
                 <span class="muted small-label">Freelancer Terpilih</span>
-                <strong>{{ order.freelancer_profile?.user?.name || 'Belum disepakati' }}</strong>
+                <RouterLink
+                  v-if="order.freelancer_profile?.id"
+                  :to="`/profil-freelancer/${order.freelancer_profile.id}`"
+                  class="card-link"
+                >
+                  <strong>{{ order.freelancer_profile?.user?.name || 'Freelancer' }}</strong>
+                </RouterLink>
+                <strong v-else>Belum disepakati</strong>
               </div>
               <div>
                 <span class="muted small-label">Mulai Dikerjakan</span>

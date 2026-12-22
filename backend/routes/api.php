@@ -1,10 +1,16 @@
 <?php
 
 use App\Http\Controllers\Api;
+use App\Http\Controllers\Api\AdminCategoryController;
+use App\Http\Controllers\Api\AdminJobDistributionController;
 use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\FreelancerDashboardController;
+use App\Http\Controllers\Api\FreelancerPortfolioController;
+use App\Http\Controllers\Api\FreelancerSkillController;
 use App\Http\Controllers\Api\NegotiationController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\OrderRecommendationController;
+use App\Http\Controllers\Api\PublicFreelancerController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ReviewController;
 use Illuminate\Http\Request;
@@ -13,6 +19,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
 
 Route::get('/categories', [ReferenceController::class, 'categories']);
+Route::get('/freelancers/{freelancerProfile}', [PublicFreelancerController::class, 'show'])
+    ->whereNumber('freelancerProfile');
 
 // Autentikasi (Tasya · fitur 1)
 Route::get('/me', [Api\AuthController::class, 'me']);
@@ -51,6 +59,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::put('/orders/{order}', [OrderController::class, 'update'])->middleware('customer');
     Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->middleware('customer');
 
+    // Rekomendasi Pemerataan Beban Kerja (Atnan)
+    Route::get('/orders/{order}/recommendations', [OrderRecommendationController::class, 'index']);
+    Route::post('/orders/{order}/recommendations/refresh', [OrderRecommendationController::class, 'refresh'])->middleware('customer');
+    Route::patch('/orders/{order}/recommendations/{recommendation}/skip', [OrderRecommendationController::class, 'skip'])->middleware('customer');
+
     // Negosiasi & Chat
     Route::get('/orders/{order}/negotiations', [NegotiationController::class, 'index']);
     Route::post('/orders/{order}/negotiations', [NegotiationController::class, 'store'])->middleware('customer');
@@ -60,11 +73,22 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/negotiations/{negotiation}/reject', [NegotiationController::class, 'reject']);
     Route::post('/negotiations/{negotiation}/close', [NegotiationController::class, 'close']);
 
-    // Dashboard Freelancer & Status Pekerjaan
+    // Dashboard Freelancer, Keahlian, Portofolio & Status Pekerjaan
     Route::middleware('freelancer')->group(function () {
         Route::get('/freelancer/dashboard', [FreelancerDashboardController::class, 'dashboard']);
         Route::get('/freelancer/orders', [FreelancerDashboardController::class, 'orders']);
         Route::patch('/freelancer/orders/{order}/status', [FreelancerDashboardController::class, 'updateStatus']);
+
+        // Keahlian & Portofolio Freelancer (Atnan)
+        Route::get('/freelancer/skills', [FreelancerSkillController::class, 'index']);
+        Route::post('/freelancer/skills', [FreelancerSkillController::class, 'store']);
+        Route::put('/freelancer/skills/{skill}', [FreelancerSkillController::class, 'update']);
+        Route::delete('/freelancer/skills/{skill}', [FreelancerSkillController::class, 'destroy']);
+
+        Route::get('/freelancer/portfolios', [FreelancerPortfolioController::class, 'index']);
+        Route::post('/freelancer/portfolios', [FreelancerPortfolioController::class, 'store']);
+        Route::put('/freelancer/portfolios/{portfolio}', [FreelancerPortfolioController::class, 'update']);
+        Route::delete('/freelancer/portfolios/{portfolio}', [FreelancerPortfolioController::class, 'destroy']);
     });
 
     // Ulasan & Rating (CRUD)
@@ -95,5 +119,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::apiResource('places', Api\Admin\PlaceController::class)->except('show')->names('admin.places');
         Route::get('/settings', [Api\Admin\SettingController::class, 'show']);
         Route::put('/settings', [Api\Admin\SettingController::class, 'update']);
+
+        // Kategori Jasa & Laporan Sebaran Job (Atnan)
+        Route::get('/categories', [AdminCategoryController::class, 'index']);
+        Route::post('/categories', [AdminCategoryController::class, 'store']);
+        Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
+        Route::patch('/categories/{category}/toggle', [AdminCategoryController::class, 'toggle']);
+        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
+        Route::get('/reports/job-distribution', [AdminJobDistributionController::class, 'index']);
     });
 });
