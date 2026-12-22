@@ -109,6 +109,14 @@ class Order extends Model
         return $this->hasOne(Review::class);
     }
 
+    /**
+     * @return HasMany<OrderRecommendation, $this>
+     */
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(OrderRecommendation::class);
+    }
+
     public function canEdit(): bool
     {
         return $this->status === self::STATUS_OPEN;

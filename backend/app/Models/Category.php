@@ -27,4 +27,20 @@ class Category extends Model
     {
         return $this->hasMany(Order::class);
     }
+
+    /**
+     * @return HasMany<FreelancerCategory, $this>
+     */
+    public function freelancerCategories(): HasMany
+    {
+        return $this->hasMany(FreelancerCategory::class);
+    }
+
+    /**
+     * @return HasMany<Portfolio, $this>
+     */
+    public function portfolios(): HasMany
+    {
+        return $this->hasMany(Portfolio::class);
+    }
 }

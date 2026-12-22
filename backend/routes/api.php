@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\AdminCategoryController;
 use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\FreelancerDashboardController;
+use App\Http\Controllers\Api\FreelancerPortfolioController;
+use App\Http\Controllers\Api\FreelancerSkillController;
 use App\Http\Controllers\Api\NegotiationController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ReferenceController;
@@ -41,6 +44,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/freelancer/orders', [FreelancerDashboardController::class, 'orders']);
     Route::patch('/freelancer/orders/{order}/status', [FreelancerDashboardController::class, 'updateStatus']);
 
+    // Keahlian & Portofolio Freelancer (CRUD)
+    Route::get('/freelancer/skills', [FreelancerSkillController::class, 'index']);
+    Route::post('/freelancer/skills', [FreelancerSkillController::class, 'store']);
+    Route::put('/freelancer/skills/{skill}', [FreelancerSkillController::class, 'update']);
+    Route::delete('/freelancer/skills/{skill}', [FreelancerSkillController::class, 'destroy']);
+
+    Route::get('/freelancer/portfolios', [FreelancerPortfolioController::class, 'index']);
+    Route::post('/freelancer/portfolios', [FreelancerPortfolioController::class, 'store']);
+    Route::put('/freelancer/portfolios/{portfolio}', [FreelancerPortfolioController::class, 'update']);
+    Route::delete('/freelancer/portfolios/{portfolio}', [FreelancerPortfolioController::class, 'destroy']);
+
     // Ulasan & Rating (CRUD)
     Route::get('/reviews', [ReviewController::class, 'index']);
     Route::get('/reviews/{review}', [ReviewController::class, 'show']);
@@ -48,10 +62,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/reviews/{review}', [ReviewController::class, 'update']);
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
 
-    // Pengawasan Pesanan (Admin)
+    // Pengawasan Pesanan & Kategori (Admin)
     Route::prefix('admin')->group(function () {
         Route::get('/orders', [AdminOrderController::class, 'index']);
         Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
         Route::post('/orders/{order}/cancel', [AdminOrderController::class, 'cancel']);
+
+        Route::get('/categories', [AdminCategoryController::class, 'index']);
+        Route::post('/categories', [AdminCategoryController::class, 'store']);
+        Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
+        Route::patch('/categories/{category}/toggle', [AdminCategoryController::class, 'toggle']);
+        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
     });
 });
