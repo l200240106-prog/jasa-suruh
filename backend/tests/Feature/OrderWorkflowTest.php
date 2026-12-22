@@ -178,8 +178,11 @@ it('handles full negotiation, locking agreed_price, status progression, and revi
     $this->getJson('/api/freelancer/dashboard')
         ->assertOk()
         ->assertJsonPath('data.stats.completed_jobs_count', 1)
-        ->assertJsonPath('data.stats.total_earnings', 10000)
-        ->assertJsonPath('data.stats.net_earnings', 7500);
+        ->assertJsonPath('data.stats.total_earnings', 10000);
+    $this->getJson('/api/freelancer/orders?status=cancelled')
+        ->assertOk()
+        ->assertJsonPath('total', 0)
+        ->assertJsonPath('total_earnings', 10000);
 
     // 7. Customer creates review once, updates it, then deletes it
     Sanctum::actingAs($fx['customer']);
@@ -336,4 +339,77 @@ it('ranks freelancers by availability, capacity, and monthly job tier', function
     $this->getJson('/api/freelancers')
         ->assertJsonPath('data.0.id', $one->id)
         ->assertJsonPath('data.1.is_full', true);
+});
+
+it('keeps the initial offer when a closed negotiation is reopened', function () {
+    $fx = setupMarketplaceFixtures();
+    Sanctum::actingAs($fx['customer']);
+    $orderId = $this->postJson('/api/orders', validOrderPayload($fx['category']->id))->json('data.id');
+    $invite = fn (int $offer) => $this->postJson("/api/orders/{$orderId}/negotiations", [
+        'freelancer_profile_id' => $fx['freelancerOne']->id,
+        'offer_amount' => $offer,
+    ]);
+
+    $negoId = $invite(9000)->assertCreated()->json('data.id');
+    $this->postJson("/api/negotiations/{$negoId}/close")->assertOk();
+    $invite(100)->assertUnprocessable();
+    expect(Negotiation::query()->find($negoId)->status)->toBe(Negotiation::STATUS_FAILED);
+
+    $invite(8000)
+        ->assertOk()
+        ->assertJsonPath('data.id', $negoId)
+        ->assertJsonPath('data.status', 'open')
+        ->assertJsonPath('data.last_offer', 8000)
+        ->assertJsonPath('data.last_offer_by.id', $fx['customer']->id);
+    expect(Order::query()->find($orderId)->status)->toBe(Order::STATUS_NEGOTIATING);
+    expect(Message::query()->where('offer_amount', 8000)->count())->toBe(1);
+});
+
+it('closes timed out negotiations from list pages without opening the chat', function () {
+    $fx = setupMarketplaceFixtures();
+    Sanctum::actingAs($fx['customer']);
+    $orderId = $this->postJson('/api/orders', validOrderPayload($fx['category']->id))->json('data.id');
+    $startExpired = function () use ($fx, $orderId) {
+        Sanctum::actingAs($fx['customer']);
+        $this->postJson("/api/orders/{$orderId}/negotiations", ['freelancer_profile_id' => $fx['freelancerOne']->id])
+            ->assertSuccessful();
+        Negotiation::query()->update(['updated_at' => now()->subMinutes(61)]);
+    };
+
+    $startExpired();
+    $this->getJson('/api/orders')->assertJsonPath('data.0.status', 'open');
+
+    $startExpired();
+    $this->getJson("/api/orders/{$orderId}")->assertJsonPath('data.status', 'open');
+
+    $startExpired();
+    Sanctum::actingAs($fx['freelancerUserOne']);
+    $this->getJson('/api/freelancer/dashboard')->assertJsonPath('data.stats.open_negotiations_count', 0);
+
+    $startExpired();
+    Sanctum::actingAs($fx['admin']);
+    $this->getJson('/api/admin/orders')->assertJsonPath('summary.negotiating', 0)->assertJsonPath('summary.open', 1);
+});
+
+it('paginates and searches orders without leaking other customers', function () {
+    $fx = setupMarketplaceFixtures();
+    foreach (range(1, 17) as $number) {
+        Order::query()->create(array_merge(validOrderPayload($fx['category']->id), [
+            'customer_id' => $fx['customer']->id,
+            'description' => "Pesanan nomor {$number}.",
+            'platform_fee' => 2500,
+            'status' => Order::STATUS_OPEN,
+        ]));
+    }
+    $foreign = createFreelancerJob($fx, $fx['freelancerOne'], Order::STATUS_IN_PROGRESS);
+
+    Sanctum::actingAs($fx['customer']);
+    $ids = collect([1, 2])->flatMap(fn (int $page) => $this->getJson("/api/orders?page={$page}")->json('data.*.id'));
+    expect($ids->unique())->toHaveCount(17)->not->toContain($foreign->id);
+
+    $target = $ids->last();
+    $code = '%23TK'.str_pad((string) $target, 5, '0', STR_PAD_LEFT);
+    $this->getJson("/api/orders?search={$code}")->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $target);
+    $this->getJson('/api/orders?search=nomor 17.')->assertJsonPath('total', 1);
+    $this->getJson("/api/orders?search={$foreign->id}")->assertJsonMissing(['id' => $foreign->id, 'customer_id' => $foreign->customer_id]);
 });

@@ -19,8 +19,11 @@ class OrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $this->workflow->expireTimedOutNegotiations();
+
         $user = $request->user();
         $status = $request->query('status');
+        $search = trim((string) $request->query('search', ''));
 
         $query = Order::query()
             ->with([
@@ -33,7 +36,9 @@ class OrderController extends Controller
                 $q->where('status', 'open');
             }])
             ->where('customer_id', $user->id)
-            ->latest();
+            ->when($search !== '', fn ($q) => $q->search($search))
+            ->latest()
+            ->latest('id');
 
         if (is_string($status) && $status !== '' && $status !== 'all') {
             $query->where('status', $status);
@@ -105,6 +110,9 @@ class OrderController extends Controller
 
     public function show(Request $request, Order $order): JsonResponse
     {
+        $this->workflow->expireTimedOutNegotiations();
+        $order->refresh();
+
         $user = $request->user();
         $freelancerProfileId = $user->freelancerProfile?->id;
 

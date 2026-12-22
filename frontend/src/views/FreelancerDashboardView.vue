@@ -89,8 +89,8 @@ onMounted(loadDashboard)
           <div class="stat-value">{{ dashboard.stats.completed_jobs_count }}</div>
         </div>
         <div class="stat-card highlight-card">
-          <div class="stat-label">Penghasilan Bersih</div>
-          <div class="stat-value">{{ formatRupiah(dashboard.stats.net_earnings) }}</div>
+          <div class="stat-label">Total Penghasilan</div>
+          <div class="stat-value">{{ formatRupiah(dashboard.stats.total_earnings) }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Rating Rata-rata</div>

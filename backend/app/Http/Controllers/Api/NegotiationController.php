@@ -79,16 +79,30 @@ class NegotiationController extends Controller
 
         $this->workflow->ensureFreelancerHasCapacity($freelancer);
 
-        $existing = Negotiation::query()
-            ->where('order_id', $order->id)
-            ->where('freelancer_profile_id', $freelancer->id)
-            ->first();
+        $order->loadMissing('category');
+        $offerAmount = isset($validated['offer_amount']) ? (int) $validated['offer_amount'] : null;
 
-        if ($existing) {
-            $existing = $this->workflow->expireNegotiationIfTimedOut($existing);
+        if ($offerAmount !== null && $offerAmount < $order->category->min_price) {
+            return response()->json([
+                'message' => 'Tawaran minimal untuk kategori ini adalah Rp'.number_format($order->category->min_price, 0, ',', '.').'.',
+                'errors' => [
+                    'offer_amount' => ['Tawaran berada di bawah harga minimal kategori.'],
+                ],
+            ], 422);
+        }
 
-            if ($existing->status === Negotiation::STATUS_FAILED) {
-                $existing->update([
+        $negotiation = Negotiation::query()->firstOrCreate(
+            ['order_id' => $order->id, 'freelancer_profile_id' => $freelancer->id],
+            ['status' => Negotiation::STATUS_OPEN],
+        );
+        $isNew = $negotiation->wasRecentlyCreated;
+
+        if (! $isNew) {
+            $negotiation = $this->workflow->expireNegotiationIfTimedOut($negotiation);
+            $order->refresh();
+
+            if ($negotiation->status === Negotiation::STATUS_FAILED) {
+                $negotiation->update([
                     'status' => Negotiation::STATUS_OPEN,
                     'last_offer' => null,
                     'last_offer_by' => null,
@@ -96,59 +110,23 @@ class NegotiationController extends Controller
                     'closed_at' => null,
                 ]);
             }
-
-            if ($order->status === Order::STATUS_OPEN && $existing->status === Negotiation::STATUS_OPEN) {
-                $order->update(['status' => Order::STATUS_NEGOTIATING]);
-            }
-
-            $existing->load([
-                'order.category',
-                'order.customer:id,name,nim',
-                'freelancerProfile.user:id,name,nim',
-                'lastOfferBy:id,name',
-                'messages.sender:id,name',
-            ]);
-
-            return response()->json([
-                'message' => 'Ruang negosiasi dibuka.',
-                'data' => $existing,
-            ]);
         }
-
-        $order->loadMissing('category');
-
-        if (isset($validated['offer_amount']) && $validated['offer_amount'] !== null) {
-            if ((int) $validated['offer_amount'] < $order->category->min_price) {
-                return response()->json([
-                    'message' => 'Tawaran minimal untuk kategori ini adalah Rp'.number_format($order->category->min_price, 0, ',', '.').'.',
-                    'errors' => [
-                        'offer_amount' => ['Tawaran berada di bawah harga minimal kategori.'],
-                    ],
-                ], 422);
-            }
-        }
-
-        $negotiation = Negotiation::query()->create([
-            'order_id' => $order->id,
-            'freelancer_profile_id' => $freelancer->id,
-            'status' => Negotiation::STATUS_OPEN,
-        ]);
 
         if ($order->status === Order::STATUS_OPEN) {
             $order->update(['status' => Order::STATUS_NEGOTIATING]);
         }
 
-        if (isset($validated['offer_amount']) && $validated['offer_amount'] !== null) {
+        if ($offerAmount !== null) {
             Message::query()->create([
                 'negotiation_id' => $negotiation->id,
                 'sender_id' => $user->id,
                 'type' => Message::TYPE_OFFER,
                 'body' => $validated['body'] ?? null,
-                'offer_amount' => (int) $validated['offer_amount'],
+                'offer_amount' => $offerAmount,
             ]);
 
             $negotiation->update([
-                'last_offer' => (int) $validated['offer_amount'],
+                'last_offer' => $offerAmount,
                 'last_offer_by' => $user->id,
             ]);
         } elseif (! empty($validated['body'])) {
@@ -169,9 +147,9 @@ class NegotiationController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Negosiasi berhasil dimulai.',
+            'message' => $isNew ? 'Negosiasi berhasil dimulai.' : 'Ruang negosiasi dibuka.',
             'data' => $negotiation,
-        ], 201);
+        ], $isNew ? 201 : 200);
     }
 
     public function show(Request $request, Negotiation $negotiation): JsonResponse

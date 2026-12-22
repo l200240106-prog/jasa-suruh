@@ -20,6 +20,8 @@ class AdminOrderController extends Controller
             return response()->json(['message' => 'Akses khusus admin.'], 403);
         }
 
+        $this->workflow->expireTimedOutNegotiations();
+
         $status = $request->query('status');
         $search = trim((string) $request->query('search', ''));
         $categoryId = $request->query('category_id');
@@ -33,7 +35,8 @@ class AdminOrderController extends Controller
                 'review:id,order_id,rating',
             ])
             ->withCount('negotiations')
-            ->latest();
+            ->latest()
+            ->latest('id');
 
         if (is_string($status) && $status !== '' && $status !== 'all') {
             $query->where('status', $status);
@@ -44,15 +47,7 @@ class AdminOrderController extends Controller
         }
 
         if ($search !== '') {
-            $query->where(function ($sub) use ($search) {
-                $sub->where('description', 'like', "%{$search}%")
-                    ->orWhere('pickup_name', 'like', "%{$search}%")
-                    ->orWhere('dropoff_name', 'like', "%{$search}%")
-                    ->orWhereHas('customer', function ($customerQuery) use ($search) {
-                        $customerQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('nim', 'like', "%{$search}%");
-                    });
-            });
+            $query->search($search);
         }
 
         $orders = $query->paginate((int) $request->integer('per_page', 20));
@@ -79,6 +74,9 @@ class AdminOrderController extends Controller
         if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Akses khusus admin.'], 403);
         }
+
+        $this->workflow->expireTimedOutNegotiations();
+        $order->refresh();
 
         $order->load([
             'category:id,name,min_price',
