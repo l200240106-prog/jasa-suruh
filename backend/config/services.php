@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    /*
+     * Pencarian alamat peta (OpenStreetMap Nominatim). Kebijakan Nominatim: maksimal
+     * 1 permintaan/detik dan User-Agent yang jelas, jadi hasilnya di-cache di MapController.
+     */
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+        'user_agent' => env('NOMINATIM_USER_AGENT', 'Taskora/1.0 (aplikasi jasa suruh mahasiswa)'),
+    ],
+
 ];

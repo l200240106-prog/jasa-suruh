@@ -659,3 +659,59 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* Penanda peta Leaflet (dipakai MapPicker dan RouteMap) */
+.tk-pin-wrap {
+  background: none;
+  border: 0;
+}
+
+.tk-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 3px 8px rgba(80, 45, 20, 0.35);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.tk-pin-selected,
+.tk-pin-pickup {
+  background: var(--brown);
+}
+
+.tk-pin-dropoff,
+.tk-pin-place {
+  background: var(--caramel);
+}
+
+.tk-pin-saved {
+  background: var(--ok);
+}
+
+.tk-pin-freelancer {
+  background: var(--nego);
+}
+
+.tk-pin-place,
+.tk-pin-saved,
+.tk-pin-freelancer {
+  width: 22px;
+  height: 22px;
+  margin: 8px 0 0 4px;
+  border-width: 2px;
+}
+
+.leaflet-container {
+  font: inherit;
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+  font-size: 13px;
+}

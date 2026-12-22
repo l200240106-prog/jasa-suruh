@@ -1,4 +1,4 @@
-# Jasa Suruh
+# Taskora
 
 **Platform Jasa Suruhan Antar Mahasiswa Berbasis Web dengan Rekomendasi Freelancer Berdasarkan Pemerataan Beban Kerja**
 
@@ -26,7 +26,7 @@ Repository: https://github.com/l200240106-prog/jasa-suruh.git
 
 ## Deskripsi Aplikasi
 
-Jasa Suruh adalah aplikasi web dengan backend Laravel dan frontend Next.js yang mempertemukan mahasiswa yang membutuhkan bantuan (customer) dengan mahasiswa lain yang siap menerima suruhan (freelancer), misalnya titip beli, antar barang, atau jasa ringan lain di sekitar kampus. Setiap mahasiswa mendaftar menggunakan NIM, lalu dapat mengajukan diri menjadi freelancer dengan bio, foto, keahlian, harga mulai, dan portofolio yang diverifikasi oleh admin.
+Taskora adalah aplikasi web dengan backend Laravel dan frontend Vue.js yang mempertemukan mahasiswa yang membutuhkan bantuan (customer) dengan mahasiswa lain yang siap menerima suruhan (freelancer), misalnya titip beli, antar barang, atau jasa ringan lain di sekitar kampus. Setiap mahasiswa mendaftar menggunakan email, lalu dapat mengajukan diri menjadi freelancer dengan bio, foto, keahlian, harga mulai, dan portofolio yang diverifikasi oleh admin. Setiap akun memiliki satu peran (customer, freelancer, atau admin); customer yang pengajuannya disetujui admin beralih menjadi akun freelancer dan hanya dapat mengakses fitur freelancer.
 
 Customer membuat pesanan berisi kategori jasa, deskripsi, titik pengambilan dan pengantaran, serta anggaran. Sistem kemudian menampilkan lima rekomendasi freelancer yang sesuai kategori dan sedang siap disuruh, dengan memprioritaskan freelancer yang masih sedikit mendapat pekerjaan dan mengacak urutan freelancer yang setara. Customer dan freelancer bernegosiasi harga melalui chat; setelah sepakat, harga dikunci, pekerjaan dimulai, statusnya dapat dilacak hingga selesai, lalu customer memberi rating dan ulasan.
 
@@ -42,17 +42,16 @@ Customer membuat pesanan berisi kategori jasa, deskripsi, titik pengambilan dan 
 
 | Bagian | Teknologi | Keterangan |
 |--------|-----------|------------|
-| Backend | Laravel [versi] | Menyediakan REST API, autentikasi, logika bisnis (rekomendasi, negosiasi, status pesanan), dan akses database. |
-| Frontend | Next.js [versi] | Antarmuka pengguna untuk customer, freelancer, dan admin yang mengambil data dari API Laravel. |
-| Database | [MySQL / PostgreSQL] | Menyimpan 12 tabel data aplikasi. |
-
-> **Rencana cadangan:** jika frontend Next.js tidak selesai sesuai jadwal, aplikasi akan dikembangkan menggunakan satu framework saja, yaitu Laravel full-stack dengan Blade sebagai tampilan. Karena logika bisnis dan database sudah berada di Laravel, peralihan ini hanya mengganti lapisan tampilan tanpa mengubah struktur data maupun pembagian tugas.
+| Backend | Laravel 13 | Menyediakan REST API, autentikasi, logika bisnis (rekomendasi, negosiasi, status pesanan), dan akses database. |
+| Frontend | Vue.js 3 (Vite + Vue Router) | Antarmuka pengguna untuk customer, freelancer, dan admin yang mengambil data dari API Laravel. |
+| Peta | Leaflet + OpenStreetMap | Memilih titik lokasi di peta, mencari alamat, dan menampilkan rute pesanan. |
+| Database | MySQL | Menyimpan 12 tabel data aplikasi. |
 
 ## Fitur Utama
 
 | No. | Fitur | Keterangan |
 |-----|-------|------------|
-| 1 | Autentikasi & Profil | Registrasi dengan NIM, login email/NIM, kelola profil dan foto. |
+| 1 | Autentikasi & Profil | Registrasi dan login dengan email, kelola profil dan foto. |
 | 2 | Pendaftaran & Verifikasi Freelancer | Pengajuan freelancer (bio, foto) yang disetujui, ditolak, atau ditangguhkan admin. |
 | 3 | Kategori, Keahlian & Portofolio | Admin mengelola kategori dan harga minimal; freelancer mengelola keahlian dan portofolio. |
 | 4 | Pemesanan Jasa | Customer membuat pesanan dengan kategori, titik lokasi, dan anggaran. |
@@ -70,8 +69,8 @@ Dari landing page sampai pesanan selesai dan diulas.
 ```mermaid
 flowchart TD
     subgraph S1["1. Persiapan akun & freelancer"]
-        A1[Landing page] --> A2[Daftar akun dengan NIM]
-        A2 --> A3["Masuk (email atau NIM)"]
+        A1[Landing page] --> A2[Daftar akun dengan email]
+        A2 --> A3[Masuk dengan email]
         A3 --> A4[Daftar jadi freelancer: bio & foto]
         A4 --> A5[Admin memverifikasi freelancer]
         A5 --> A6[Pilih keahlian & harga mulai]
@@ -191,8 +190,8 @@ Pekerjaan dibagi per anggota berdasarkan kelompok tabel database. Setiap anggota
 
 | No. | Fitur | Tugas dan Tanggung Jawab | Pengguna |
 |-----|-------|--------------------------|----------|
-| 1 | Autentikasi | Registrasi menggunakan NIM, login menggunakan email atau NIM, logout, dan ganti password. | Semua |
-| 2 | Profil Pengguna | Melihat dan mengubah nama, program studi, nomor WhatsApp, dan foto profil. | Semua |
+| 1 | Autentikasi | Registrasi menggunakan email, login menggunakan email, logout, dan ganti password. | Semua |
+| 2 | Profil Pengguna | Melihat dan mengubah nama, nomor WhatsApp, dan foto profil. | Semua |
 | 3 | Pendaftaran Freelancer | Membuat profil freelancer berisi bio dan foto dengan status awal pending. | Customer |
 | 4 | Status Freelancer | Mengaktifkan atau menonaktifkan status "Siap Disuruh" dan mengatur posisi. | Freelancer |
 | 5 | Manajemen Pengguna **(CRUD)** | Melihat, mencari, memfilter, mengubah peran, memblokir, mengaktifkan, dan menghapus pengguna. | Admin |
@@ -200,7 +199,7 @@ Pekerjaan dibagi per anggota berdasarkan kelompok tabel database. Setiap anggota
 | 7 | Titik Tersimpan **(CRUD)** | Menambah, melihat, mengubah, dan menghapus titik lokasi milik sendiri. | Customer |
 | 8 | Tempat Umum **(CRUD)** | Mengelola data tempat umum seperti kampus dan stasiun. | Admin |
 | 9 | Pengaturan Sistem | Mengatur biaya layanan, batas job aktif, dan batas tingkat prioritas. | Admin |
-| 10 | Kerangka Bersama | Membuat layout, navbar berdasarkan peran, serta middleware admin dan freelancer. | Sistem |
+| 10 | Kerangka Bersama | Membuat layout, navbar berdasarkan peran, serta middleware admin, freelancer, dan customer, termasuk pemblokiran akun yang dinonaktifkan. | Sistem |
 
 ## 2. Atnan Septian Wijanarko — kategori, keahlian & rekomendasi
 
@@ -244,11 +243,11 @@ Pekerjaan dibagi per anggota berdasarkan kelompok tabel database. Setiap anggota
 | id | bigint, PK |
 | name | varchar |
 | email | varchar, unik |
-| nim | varchar(12), unik |
-| prodi | varchar |
-| phone | varchar |
+| phone | varchar, nomor WhatsApp |
+| photo | varchar, path foto profil, null |
 | password | varchar, hash |
 | role | user / admin |
+| is_active | boolean, false = diblokir admin |
 | remember_token | varchar, null |
 
 **freelancer_profiles**
@@ -434,13 +433,13 @@ Unik: `freelancer_profile_id` + `category_id`.
 | Platform | GitHub |
 | Link Repository | https://github.com/l200240106-prog/jasa-suruh.git |
 | Visibilitas | Public (dapat diakses seluruh anggota dan dosen) |
-| Framework | Backend: Laravel [versi]; Frontend: Next.js [versi] |
+| Framework | Backend: Laravel 13; Frontend: Vue.js 3 |
 | Collaborator | Atnan, Rifky, Tasya, [akun GitHub dosen] |
 
 ## Isi Awal Repository
 
 - Proyek awal Laravel (backend) beserta konfigurasi `.env.example`.
-- Proyek awal Next.js (frontend) yang terhubung ke API Laravel.
+- Proyek awal Vue.js (frontend) yang terhubung ke API Laravel.
 - README.md berisi deskripsi project, pembagian tugas, ERD database, dan relasi antar-tabel.
 
 ## Alur Kerja Git

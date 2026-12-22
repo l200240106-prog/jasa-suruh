@@ -36,7 +36,7 @@ class NegotiationController extends Controller
         $query = $order->negotiations()
             ->with([
                 'freelancerProfile:id,user_id,photo,rating_avg,rating_count,completed_count',
-                'freelancerProfile.user:id,name,nim',
+                'freelancerProfile.user:id,name,email',
                 'lastOfferBy:id,name',
             ])
             ->withCount('messages')
@@ -103,8 +103,8 @@ class NegotiationController extends Controller
 
             $existing->load([
                 'order.category',
-                'order.customer:id,name,nim',
-                'freelancerProfile.user:id,name,nim',
+                'order.customer:id,name,email',
+                'freelancerProfile.user:id,name,email',
                 'lastOfferBy:id,name',
                 'messages.sender:id,name',
             ]);
@@ -162,8 +162,8 @@ class NegotiationController extends Controller
 
         $negotiation->load([
             'order.category',
-            'order.customer:id,name,nim',
-            'freelancerProfile.user:id,name,nim',
+            'order.customer:id,name,email',
+            'freelancerProfile.user:id,name,email',
             'lastOfferBy:id,name',
             'messages.sender:id,name',
         ]);
@@ -192,9 +192,9 @@ class NegotiationController extends Controller
 
         $negotiation->load([
             'order.category:id,name,min_price',
-            'order.customer:id,name,nim,phone',
+            'order.customer:id,name,email,phone',
             'freelancerProfile:id,user_id,photo,rating_avg,rating_count,completed_count',
-            'freelancerProfile.user:id,name,nim,phone',
+            'freelancerProfile.user:id,name,email,phone',
             'lastOfferBy:id,name',
             'messages.sender:id,name',
         ]);

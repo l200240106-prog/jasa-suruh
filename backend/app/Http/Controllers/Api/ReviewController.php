@@ -21,7 +21,7 @@ class ReviewController extends Controller
             ->with([
                 'order:id,category_id,description,completed_at',
                 'order.category:id,name',
-                'customer:id,name,nim',
+                'customer:id,name,email',
                 'freelancerProfile:id,user_id,rating_avg,rating_count',
                 'freelancerProfile.user:id,name',
             ])
@@ -43,7 +43,7 @@ class ReviewController extends Controller
         $review->load([
             'order:id,category_id,description,completed_at',
             'order.category:id,name',
-            'customer:id,name,nim',
+            'customer:id,name,email',
             'freelancerProfile:id,user_id,rating_avg,rating_count',
             'freelancerProfile.user:id,name',
         ]);
@@ -87,7 +87,7 @@ class ReviewController extends Controller
         $this->workflow->recalculateFreelancerRating((int) $order->freelancer_profile_id);
 
         $review->load([
-            'customer:id,name,nim',
+            'customer:id,name,email',
             'freelancerProfile:id,user_id,rating_avg,rating_count,completed_count',
             'freelancerProfile.user:id,name',
         ]);
@@ -114,7 +114,7 @@ class ReviewController extends Controller
         $this->workflow->recalculateFreelancerRating((int) $review->freelancer_profile_id);
 
         $review->load([
-            'customer:id,name,nim',
+            'customer:id,name,email',
             'freelancerProfile:id,user_id,rating_avg,rating_count,completed_count',
             'freelancerProfile.user:id,name',
         ]);

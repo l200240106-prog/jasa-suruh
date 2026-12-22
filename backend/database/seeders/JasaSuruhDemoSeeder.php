@@ -7,6 +7,7 @@ use App\Models\FreelancerProfile;
 use App\Models\Message;
 use App\Models\Negotiation;
 use App\Models\Order;
+use App\Models\Place;
 use App\Models\Review;
 use App\Models\Setting;
 use App\Models\User;
@@ -50,8 +51,6 @@ class JasaSuruhDemoSeeder extends Seeder
             ['email' => 'admin@jasasuruh.test'],
             [
                 'name' => 'Admin Jasa Suruh',
-                'nim' => 'L200240001',
-                'prodi' => 'Teknik Informatika',
                 'phone' => '081200000001',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
@@ -62,8 +61,6 @@ class JasaSuruhDemoSeeder extends Seeder
             ['email' => 'budi@student.ums.ac.id'],
             [
                 'name' => 'Budi Santoso',
-                'nim' => 'L200240111',
-                'prodi' => 'Teknik Informatika',
                 'phone' => '081200000111',
                 'password' => Hash::make('password'),
                 'role' => 'user',
@@ -74,8 +71,6 @@ class JasaSuruhDemoSeeder extends Seeder
             ['email' => 'siti@student.ums.ac.id'],
             [
                 'name' => 'Siti Aminah',
-                'nim' => 'L200240112',
-                'prodi' => 'Sistem Informasi',
                 'phone' => '081200000112',
                 'password' => Hash::make('password'),
                 'role' => 'user',
@@ -86,8 +81,6 @@ class JasaSuruhDemoSeeder extends Seeder
             ['email' => 'andi@student.ums.ac.id'],
             [
                 'name' => 'Andi Pratama',
-                'nim' => 'L200240201',
-                'prodi' => 'Teknik Informatika',
                 'phone' => '081200000201',
                 'password' => Hash::make('password'),
                 'role' => 'user',
@@ -98,8 +91,6 @@ class JasaSuruhDemoSeeder extends Seeder
             ['email' => 'rina@student.ums.ac.id'],
             [
                 'name' => 'Rina Kurnia',
-                'nim' => 'L200240202',
-                'prodi' => 'Teknik Sipil',
                 'phone' => '081200000202',
                 'password' => Hash::make('password'),
                 'role' => 'user',
@@ -130,6 +121,40 @@ class JasaSuruhDemoSeeder extends Seeder
                 'position_name' => 'Perpustakaan Pusat',
                 'completed_count' => 0,
             ],
+        );
+
+        $dimas = User::query()->updateOrCreate(
+            ['email' => 'dimas@student.ums.ac.id'],
+            [
+                'name' => 'Dimas Saputra',
+                'phone' => '081200000203',
+                'password' => Hash::make('password'),
+                'role' => 'user',
+            ],
+        );
+
+        FreelancerProfile::query()->updateOrCreate(
+            ['user_id' => $dimas->id],
+            [
+                'bio' => 'Mahasiswa semester 5, siap bantu antar dokumen dan titip makanan di sekitar Kampus 1.',
+                'status' => FreelancerProfile::STATUS_PENDING,
+            ],
+        );
+
+        $publicPlaces = [
+            ['name' => 'UMS Kampus 1', 'address' => 'Jl. A. Yani, Pabelan, Kartasura', 'lat' => -7.5575000, 'lng' => 110.7710000],
+            ['name' => 'UMS Kampus 2', 'address' => 'Jl. A. Yani, Pabelan, Kartasura', 'lat' => -7.5567000, 'lng' => 110.7712000],
+            ['name' => 'Perpustakaan Pusat UMS', 'address' => 'Kampus 2 UMS', 'lat' => -7.5581000, 'lng' => 110.7695000],
+            ['name' => 'Stasiun Purwosari', 'address' => 'Jl. Slamet Riyadi, Laweyan, Surakarta', 'lat' => -7.5636000, 'lng' => 110.7966000],
+        ];
+
+        foreach ($publicPlaces as $place) {
+            Place::query()->updateOrCreate(['user_id' => null, 'name' => $place['name']], $place);
+        }
+
+        Place::query()->updateOrCreate(
+            ['user_id' => $budi->id, 'name' => 'Kos Putra Pabelan'],
+            ['address' => 'Gang Mawar No. 7, Pabelan', 'lat' => -7.5594000, 'lng' => 110.7689000],
         );
 
         if (Order::query()->exists()) {

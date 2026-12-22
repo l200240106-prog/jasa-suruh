@@ -160,7 +160,7 @@ onMounted(loadOrders)
                 <td data-l="Customer">
                   <div>
                     <div style="font-weight: 600">{{ order.customer?.name }}</div>
-                    <div class="muted" style="font-size: 0.75rem">{{ order.customer?.nim }}</div>
+                    <div class="muted" style="font-size: 0.75rem">{{ order.customer?.email }}</div>
                   </div>
                 </td>
                 <td data-l="Kategori">{{ order.category?.name }}</td>
@@ -208,7 +208,7 @@ onMounted(loadOrders)
             </div>
             <p style="margin: 0.5rem 0; font-size: 14px">{{ selectedOrder.description }}</p>
             <div class="muted small-meta">
-              <div>Customer: {{ selectedOrder.customer?.name }} ({{ selectedOrder.customer?.nim }})</div>
+              <div>Customer: {{ selectedOrder.customer?.name }} ({{ selectedOrder.customer?.email }})</div>
               <div>Freelancer: {{ selectedOrder.freelancer_profile?.user?.name || '—' }}</div>
               <div>Rute: {{ selectedOrder.pickup_name }} → {{ selectedOrder.dropoff_name }}</div>
               <div>Harga: {{ formatRupiah(selectedOrder.agreed_price ?? selectedOrder.budget) }}</div>

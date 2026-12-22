@@ -1,6 +1,6 @@
 <script setup>
 import { computed, watch } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppIcon from './components/AppIcon.vue'
 import AppNavbar from './components/AppNavbar.vue'
 import TaskoraLogo from './components/TaskoraLogo.vue'
@@ -9,8 +9,18 @@ import { useSession } from './composables/useSession'
 import { initials } from './lib/formatters'
 
 const route = useRoute()
+const router = useRouter()
 const role = useRole()
-const { currentUser, openNegotiations, refreshSession } = useSession()
+const { currentUser, openNegotiations, availableRoles, homePath, refreshSession, logout, watchAccountChanges } = useSession()
+
+// Lonceng negosiasi: customer ke daftar pesanan yang sedang nego, freelancer ke dashboard; admin tidak bernegosiasi
+const negotiationLink = computed(() => {
+  if (role.value === 'customer') return { path: '/pesanan', query: { status: 'negotiating' } }
+  if (role.value === 'freelancer') return '/freelancer'
+  return null
+})
+
+watchAccountChanges()
 
 const roles = [
   { key: 'customer', label: 'Customer', to: '/' },
@@ -18,18 +28,33 @@ const roles = [
   { key: 'admin', label: 'Admin', to: '/admin/pesanan' },
 ]
 
+const visibleRoles = computed(() => roles.filter((item) => availableRoles.value.includes(item.key)))
 const roleLabel = computed(() => roles.find((item) => item.key === role.value).label)
 
-watch(() => route.path, refreshSession, { immediate: true })
+async function handleLogout() {
+  if (!window.confirm('Keluar dari Taskora?')) return
+  await logout()
+  router.replace({ name: 'login' })
+}
+
+// Perbarui sesi dan jumlah negosiasi setiap pindah halaman (sesi awal dimuat oleh router)
+watch(
+  () => route.path,
+  () => {
+    if (currentUser.value) refreshSession()
+  },
+)
 </script>
 
 <template>
-  <div class="app-shell">
+  <RouterView v-if="route.meta.guest" />
+
+  <div v-else class="app-shell">
     <AppNavbar />
 
     <div class="app-main">
       <header class="topbar">
-        <RouterLink to="/" class="brand-mobile">
+        <RouterLink :to="homePath" class="brand-mobile">
           <TaskoraLogo :size="34" />
           <b>Taskora</b>
         </RouterLink>
@@ -39,9 +64,9 @@ watch(() => route.path, refreshSession, { immediate: true })
           <b>{{ roleLabel }}</b>
         </div>
 
-        <nav class="seg" aria-label="Pilih peran">
+        <nav v-if="visibleRoles.length > 1" class="seg" aria-label="Pilih peran">
           <RouterLink
-            v-for="item in roles"
+            v-for="item in visibleRoles"
             :key="item.key"
             :to="item.to"
             :class="{ on: role === item.key }"
@@ -53,7 +78,8 @@ watch(() => route.path, refreshSession, { immediate: true })
 
         <div class="user">
           <RouterLink
-            :to="{ path: '/pesanan', query: { status: 'negotiating' } }"
+            v-if="negotiationLink"
+            :to="negotiationLink"
             class="bell"
             :aria-label="`${openNegotiations} negosiasi berjalan`"
             title="Negosiasi berjalan"
@@ -61,14 +87,20 @@ watch(() => route.path, refreshSession, { immediate: true })
             <AppIcon name="bell" />
             <i v-if="openNegotiations">{{ openNegotiations }}</i>
           </RouterLink>
-          <div class="avatar">
-            <template v-if="currentUser">{{ initials(currentUser.name) }}</template>
-            <AppIcon v-else name="user" />
-          </div>
-          <div class="identity">
-            <b>{{ currentUser?.name || 'Tamu' }}</b>
-            <small>{{ currentUser?.email || 'Belum masuk' }}</small>
-          </div>
+          <RouterLink to="/profil" class="profile-link" title="Profil saya">
+            <div class="avatar">
+              <img v-if="currentUser?.photo_url" :src="currentUser.photo_url" alt="" />
+              <template v-else-if="currentUser">{{ initials(currentUser.name) }}</template>
+              <AppIcon v-else name="user" />
+            </div>
+            <div class="identity">
+              <b>{{ currentUser?.name || 'Tamu' }}</b>
+              <small>{{ currentUser?.email || 'Belum masuk' }}</small>
+            </div>
+          </RouterLink>
+          <button type="button" class="bell" title="Keluar" aria-label="Keluar" @click="handleLogout">
+            <AppIcon name="logout" />
+          </button>
         </div>
       </header>
 
@@ -170,6 +202,23 @@ watch(() => route.path, refreshSession, { immediate: true })
   font-weight: 700;
   line-height: 16px;
   text-align: center;
+}
+
+.profile-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+}
+
+.profile-link .avatar {
+  overflow: hidden;
+}
+
+.profile-link .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .identity {

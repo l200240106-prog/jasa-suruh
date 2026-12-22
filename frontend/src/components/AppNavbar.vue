@@ -8,9 +8,10 @@ import { useSession } from '../composables/useSession'
 
 const route = useRoute()
 const role = useRole()
-const { openNegotiations } = useSession()
+const { openNegotiations, homePath } = useSession()
 
-const navByRole = {
+// mobile: false = disembunyikan di navigasi bawah layar kecil (tetap bisa dibuka dari halaman Profil)
+const navByRole = computed(() => ({
   customer: [
     { key: 'home', to: '/', label: 'Beranda', short: 'Beranda', icon: 'home' },
     { key: 'orders', to: '/pesanan', label: 'Pesanan Saya', short: 'Pesanan', icon: 'bag' },
@@ -22,23 +23,46 @@ const navByRole = {
       short: 'Nego',
       icon: 'chat',
     },
+    { key: 'places', to: '/titik', label: 'Titik Tersimpan', short: 'Titik', icon: 'pin', mobile: false },
+    { key: 'join', to: '/daftar-freelancer', label: 'Jadi Freelancer', short: 'Freelancer', icon: 'star', mobile: false },
+    { key: 'profile', to: '/profil', label: 'Profil', short: 'Profil', icon: 'user' },
   ],
   freelancer: [
     { key: 'dashboard', to: '/freelancer', label: 'Dashboard', short: 'Dashboard', icon: 'grid' },
+    { key: 'status', to: '/freelancer/status', label: 'Status Siap Disuruh', short: 'Status', icon: 'power' },
     { key: 'history', to: '/freelancer/riwayat', label: 'Riwayat & Penghasilan', short: 'Riwayat', icon: 'clock' },
-    { key: 'home', to: '/', label: 'Beranda Utama', short: 'Beranda', icon: 'home' },
+    { key: 'profile', to: '/profil', label: 'Profil', short: 'Profil', icon: 'user' },
   ],
   admin: [
-    { key: 'admin', to: '/admin/pesanan', label: 'Semua Pesanan', short: 'Pesanan', icon: 'bag' },
-    { key: 'home', to: '/', label: 'Beranda Utama', short: 'Beranda', icon: 'home' },
+    { key: 'admin-orders', to: '/admin/pesanan', label: 'Semua Pesanan', short: 'Pesanan', icon: 'bag' },
+    { key: 'admin-users', to: '/admin/pengguna', label: 'Pengguna', short: 'Pengguna', icon: 'users' },
+    { key: 'admin-verifications', to: '/admin/verifikasi', label: 'Verifikasi Freelancer', short: 'Verifikasi', icon: 'shield' },
+    { key: 'admin-places', to: '/admin/tempat', label: 'Tempat Umum', short: 'Tempat', icon: 'pin' },
+    { key: 'admin-settings', to: '/admin/pengaturan', label: 'Pengaturan', short: 'Atur', icon: 'gear', mobile: false },
+    { key: 'profile', to: '/profil', label: 'Profil', short: 'Profil', icon: 'user' },
   ],
+}))
+
+const navItems = computed(() => navByRole.value[role.value])
+const mobileItems = computed(() => navItems.value.filter((item) => item.mobile !== false))
+
+// Halaman yang punya menu sendiri; selain itu memakai aturan lama di bawah
+const ROUTE_KEYS = {
+  profile: 'profile',
+  'saved-places': 'places',
+  'freelancer-register': 'join',
+  'freelancer-status': 'status',
+  'freelancer-history': 'history',
+  'admin-users': 'admin-users',
+  'admin-verifications': 'admin-verifications',
+  'admin-places': 'admin-places',
+  'admin-settings': 'admin-settings',
 }
 
-const navItems = computed(() => navByRole[role.value])
-
 const activeKey = computed(() => {
-  if (role.value === 'admin') return 'admin'
-  if (role.value === 'freelancer') return route.name === 'freelancer-history' ? 'history' : 'dashboard'
+  if (ROUTE_KEYS[route.name]) return ROUTE_KEYS[route.name]
+  if (role.value === 'admin') return 'admin-orders'
+  if (role.value === 'freelancer') return 'dashboard'
   if (route.path === '/') return 'home'
   if (route.path === '/pesan') return 'create'
   if (route.name === 'negotiation-chat' || route.query.status === 'negotiating') return 'nego'
@@ -48,7 +72,7 @@ const activeKey = computed(() => {
 
 <template>
   <aside class="side">
-    <RouterLink to="/" class="brand" aria-label="Taskora, ke beranda">
+    <RouterLink :to="homePath" class="brand" aria-label="Taskora, ke halaman awal">
       <TaskoraLogo :size="64" inverted />
       <b>Taskora</b>
       <small>Jasa Suruhan<br />Antar Mahasiswa</small>
@@ -92,7 +116,7 @@ const activeKey = computed(() => {
 
   <nav class="bottom-nav" aria-label="Navigasi bawah">
     <RouterLink
-      v-for="item in navItems"
+      v-for="item in mobileItems"
       :key="item.key"
       :to="item.to"
       :class="{ on: activeKey === item.key }"

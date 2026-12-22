@@ -16,9 +16,13 @@ use Illuminate\Validation\ValidationException;
 class OrderWorkflowService
 {
     public const DEFAULT_PLATFORM_FEE = 2000;
+
     public const DEFAULT_NEGO_TIMEOUT_MINUTES = 60;
+
     public const DEFAULT_MAX_ACTIVE_JOBS = 3;
+
     public const DEFAULT_TIER_1_MAX = 2;
+
     public const DEFAULT_TIER_2_MAX = 5;
 
     public function getPlatformFee(): int
@@ -60,7 +64,7 @@ class OrderWorkflowService
                 'rating_count',
                 'completed_count',
             ])
-            ->with('user:id,name,nim,prodi')
+            ->with('user:id,name,email')
             ->withCount([
                 'activeOrders as active_jobs_count',
                 'orders as monthly_jobs_count' => fn ($query) => $query

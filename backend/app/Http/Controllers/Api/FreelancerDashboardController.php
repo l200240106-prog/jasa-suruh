@@ -29,7 +29,7 @@ class FreelancerDashboardController extends Controller
         $incomingNegotiations = Negotiation::query()
             ->with([
                 'order.category:id,name,min_price',
-                'order.customer:id,name,nim',
+                'order.customer:id,name,email',
                 'lastOfferBy:id,name',
             ])
             ->withCount('messages')
@@ -41,7 +41,7 @@ class FreelancerDashboardController extends Controller
         $activeOrders = Order::query()
             ->with([
                 'category:id,name,min_price',
-                'customer:id,name,nim,phone',
+                'customer:id,name,email,phone',
             ])
             ->where('freelancer_profile_id', $profile->id)
             ->whereIn('status', [Order::STATUS_IN_PROGRESS, Order::STATUS_DELIVERING])
@@ -51,7 +51,7 @@ class FreelancerDashboardController extends Controller
         $recentCompletedOrders = Order::query()
             ->with([
                 'category:id,name,min_price',
-                'customer:id,name,nim',
+                'customer:id,name,email',
                 'review:id,order_id,rating,comment',
             ])
             ->where('freelancer_profile_id', $profile->id)
@@ -103,7 +103,7 @@ class FreelancerDashboardController extends Controller
         $query = Order::query()
             ->with([
                 'category:id,name,min_price',
-                'customer:id,name,nim,phone',
+                'customer:id,name,email,phone',
                 'review:id,order_id,rating,comment,created_at',
             ])
             ->where('freelancer_profile_id', $profile->id)

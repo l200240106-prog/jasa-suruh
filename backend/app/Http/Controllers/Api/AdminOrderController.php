@@ -27,9 +27,9 @@ class AdminOrderController extends Controller
         $query = Order::query()
             ->with([
                 'category:id,name,min_price',
-                'customer:id,name,nim,email',
+                'customer:id,name,email',
                 'freelancerProfile:id,user_id,rating_avg,completed_count',
-                'freelancerProfile.user:id,name,nim',
+                'freelancerProfile.user:id,name,email',
                 'review:id,order_id,rating',
             ])
             ->withCount('negotiations')
@@ -50,7 +50,7 @@ class AdminOrderController extends Controller
                     ->orWhere('dropoff_name', 'like', "%{$search}%")
                     ->orWhereHas('customer', function ($customerQuery) use ($search) {
                         $customerQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('nim', 'like', "%{$search}%");
+                            ->orWhere('email', 'like', "%{$search}%");
                     });
             });
         }
@@ -82,13 +82,13 @@ class AdminOrderController extends Controller
 
         $order->load([
             'category:id,name,min_price',
-            'customer:id,name,nim,email,prodi,phone',
+            'customer:id,name,email,phone',
             'freelancerProfile:id,user_id,bio,photo,rating_avg,rating_count,completed_count',
-            'freelancerProfile.user:id,name,nim,email,phone',
-            'negotiations.freelancerProfile.user:id,name,nim',
+            'freelancerProfile.user:id,name,email,phone',
+            'negotiations.freelancerProfile.user:id,name,email',
             'negotiations.lastOfferBy:id,name',
             'negotiations.messages.sender:id,name,role',
-            'review.customer:id,name,nim',
+            'review.customer:id,name,email',
         ]);
 
         return response()->json(['data' => $order]);

@@ -23,8 +23,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class FreelancerProfile extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_SUSPENDED = 'suspended';
+
+    /** @var list<string> */
+    public const STATUSES = [self::STATUS_PENDING, self::STATUS_APPROVED, self::STATUS_SUSPENDED];
 
     /**
      * @return array<string, string>

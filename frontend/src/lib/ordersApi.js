@@ -82,7 +82,10 @@ export async function apiRequest(path, options = {}) {
     credentials: 'include',
   }
 
-  if (body !== undefined) {
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    // Unggahan file: browser yang mengisi Content-Type beserta boundary-nya
+    fetchOptions.body = body
+  } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
     fetchOptions.body = JSON.stringify(body)
   }

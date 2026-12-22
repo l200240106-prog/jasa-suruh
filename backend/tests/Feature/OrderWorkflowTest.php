@@ -2,7 +2,6 @@
 
 use App\Models\Category;
 use App\Models\FreelancerProfile;
-use App\Models\Message;
 use App\Models\Negotiation;
 use App\Models\Order;
 use App\Models\Setting;
@@ -24,21 +23,18 @@ function setupMarketplaceFixtures(): array
     ]);
 
     $admin = User::factory()->create([
-        'nim' => 'L200240001',
         'role' => 'admin',
     ]);
 
     $customer = User::factory()->create([
-        'nim' => 'L200240105',
         'role' => 'user',
     ]);
 
     $otherCustomer = User::factory()->create([
-        'nim' => 'L200240199',
         'role' => 'user',
     ]);
 
-    $freelancerUserOne = User::factory()->create(['nim' => 'L200240201']);
+    $freelancerUserOne = User::factory()->create();
     $freelancerOne = FreelancerProfile::query()->create([
         'user_id' => $freelancerUserOne->id,
         'bio' => 'Siap titip beli sekitar kampus',
@@ -46,7 +42,7 @@ function setupMarketplaceFixtures(): array
         'is_available' => true,
     ]);
 
-    $freelancerUserTwo = User::factory()->create(['nim' => 'L200240202']);
+    $freelancerUserTwo = User::factory()->create();
     $freelancerTwo = FreelancerProfile::query()->create([
         'user_id' => $freelancerUserTwo->id,
         'bio' => 'Cepat dan aman',

@@ -4,6 +4,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { createOrder, getCategories, getOrder, updateOrder } from '../lib/ordersApi'
 import { applyPreset, campusPresets, emptyOrderForm, findPreset, toOrderPayload } from '../lib/orderForm'
 import { estimateDistanceKm, formatRupiah } from '../lib/formatters'
+import MapPicker from '../components/MapPicker.vue'
+import { getMapMarkers, toMarkers } from '../lib/mapApi'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,6 +18,38 @@ const errorMessage = ref('')
 const successMessage = ref('')
 
 const form = ref(emptyOrderForm())
+
+// Peta: titik mana yang sedang diatur, plus penanda tempat umum dan titik tersimpan
+const mapTarget = ref('pickup')
+const placeMarkers = ref([])
+const autoNames = { pickup: '', dropoff: '' }
+
+const mapMarkers = computed(() => {
+  const other = mapTarget.value === 'pickup' ? 'dropoff' : 'pickup'
+  return [
+    ...placeMarkers.value,
+    {
+      key: `order-${other}`,
+      kind: other,
+      lat: form.value[`${other}_lat`],
+      lng: form.value[`${other}_lng`],
+      name: (other === 'pickup' ? 'Ambil: ' : 'Antar: ') + (form.value[`${other}_name`] || '-'),
+      pickable: false,
+    },
+  ]
+})
+
+function handleMapPick(place) {
+  const target = mapTarget.value
+  form.value[`${target}_lat`] = String(place.lat)
+  form.value[`${target}_lng`] = String(place.lng)
+  const current = form.value[`${target}_name`].trim()
+  // Nama hanya diisi otomatis bila kosong atau masih hasil isian otomatis sebelumnya
+  if (place.name && (!current || current === autoNames[target])) {
+    form.value[`${target}_name`] = place.name
+    autoNames[target] = place.name
+  }
+}
 
 const selectedCategory = computed(() =>
   categories.value.find((cat) => String(cat.id) === String(form.value.category_id)),
@@ -100,7 +134,14 @@ async function handleSubmit() {
   }
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  getMapMarkers()
+    .then((res) => {
+      placeMarkers.value = toMarkers(res)
+    })
+    .catch(() => {})
+})
 </script>
 
 <template>
@@ -226,6 +267,28 @@ onMounted(loadData)
             <div class="form-group">
               <label class="form-label" for="dropoff_lng">Longitude Pengantaran</label>
               <input id="dropoff_lng" v-model="form.dropoff_lng" type="number" step="0.0000001" class="form-input" required />
+            </div>
+
+            <div class="form-group full-width">
+              <div class="location-header">
+                <span class="form-label">Atur titik lewat peta</span>
+                <div class="chips" role="group" aria-label="Titik yang diatur di peta">
+                  <button type="button" class="chip" :aria-pressed="mapTarget === 'pickup'" @click="mapTarget = 'pickup'">
+                    Pengambilan
+                  </button>
+                  <button type="button" class="chip" :aria-pressed="mapTarget === 'dropoff'" @click="mapTarget = 'dropoff'">
+                    Pengantaran
+                  </button>
+                </div>
+              </div>
+              <MapPicker
+                :lat="form[`${mapTarget}_lat`]"
+                :lng="form[`${mapTarget}_lng`]"
+                :pin-kind="mapTarget"
+                :markers="mapMarkers"
+                :label="`Peta titik ${mapTarget === 'pickup' ? 'pengambilan' : 'pengantaran'}`"
+                @pick="handleMapPick"
+              />
             </div>
           </div>
 

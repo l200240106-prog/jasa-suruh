@@ -26,7 +26,7 @@ class OrderController extends Controller
             ->with([
                 'category:id,name,min_price',
                 'freelancerProfile:id,user_id,photo,rating_avg,rating_count,completed_count',
-                'freelancerProfile.user:id,name,nim',
+                'freelancerProfile.user:id,name,email',
                 'review:id,order_id,rating,comment,created_at',
             ])
             ->withCount(['negotiations', 'negotiations as open_negotiations_count' => function ($q) {
@@ -95,7 +95,7 @@ class OrderController extends Controller
             'status' => Order::STATUS_OPEN,
         ]);
 
-        $order->load(['category:id,name,min_price', 'customer:id,name,nim,phone']);
+        $order->load(['category:id,name,min_price', 'customer:id,name,email,phone']);
 
         return response()->json([
             'message' => 'Pesanan berhasil dibuat.',
@@ -120,16 +120,16 @@ class OrderController extends Controller
 
         $order->load([
             'category:id,name,min_price',
-            'customer:id,name,nim,prodi,phone',
+            'customer:id,name,email,phone',
             'freelancerProfile:id,user_id,bio,photo,position_name,rating_avg,rating_count,completed_count',
-            'freelancerProfile.user:id,name,nim,phone',
+            'freelancerProfile.user:id,name,email,phone',
             'review:id,order_id,freelancer_profile_id,customer_id,rating,comment,created_at,updated_at',
         ]);
 
         $negotiationsQuery = $order->negotiations()
             ->with([
                 'freelancerProfile:id,user_id,photo,rating_avg,rating_count,completed_count',
-                'freelancerProfile.user:id,name,nim',
+                'freelancerProfile.user:id,name,email',
                 'lastOfferBy:id,name',
             ])
             ->withCount('messages')
@@ -197,7 +197,7 @@ class OrderController extends Controller
         );
 
         $order->update($validated);
-        $order->load(['category:id,name,min_price', 'customer:id,name,nim,phone']);
+        $order->load(['category:id,name,min_price', 'customer:id,name,email,phone']);
 
         return response()->json([
             'message' => 'Pesanan berhasil diperbarui.',
