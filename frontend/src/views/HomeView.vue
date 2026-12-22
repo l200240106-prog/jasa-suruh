@@ -172,7 +172,7 @@ async function handleSubmit() {
   submitting.value = true
   try {
     const res = await createOrder(toOrderPayload(form.value))
-    router.push(res?.data?.id ? `/pesanan/${res.data.id}` : '/pesanan')
+    router.push(res?.data?.id ? `/pesanan/${res.data.id}/rekomendasi` : '/pesanan')
   } catch (error) {
     formError.value = error instanceof Error ? error.message : 'Gagal membuat pesanan.'
   } finally {
@@ -361,7 +361,9 @@ onMounted(loadHome)
             <span class="ready" :class="{ off: !item.is_available || item.is_full }">
               {{ !item.is_available ? 'Istirahat' : item.is_full ? 'Job penuh' : 'Siap disuruh' }}
             </span>
-            <b>{{ item.user?.name }}</b>
+            <RouterLink :to="`/profil-freelancer/${item.id}`" class="worker-name-link">
+              <b>{{ item.user?.name }}</b>
+            </RouterLink>
             <small>★ {{ formatRating(item) }} · {{ item.monthly_jobs_count }} job/bln</small>
             <small v-if="item.position_name" class="position">{{ item.position_name }}</small>
             <RouterLink

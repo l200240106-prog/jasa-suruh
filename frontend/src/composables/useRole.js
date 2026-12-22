@@ -2,8 +2,8 @@ import { readonly, ref } from 'vue'
 
 const role = ref('customer')
 
-// Detail pesanan dan chat dipakai semua peran, jadi mode terakhir dipertahankan di sana.
-const SHARED_ROUTES = ['order-detail', 'negotiation-chat']
+// Detail pesanan, chat, dan profil publik dipakai semua peran, jadi mode terakhir dipertahankan di sana.
+const SHARED_ROUTES = ['order-detail', 'negotiation-chat', 'freelancer-public-profile']
 
 export function trackRole(router) {
   router.afterEach((to) => {

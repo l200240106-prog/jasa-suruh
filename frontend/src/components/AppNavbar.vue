@@ -25,11 +25,15 @@ const navByRole = {
   ],
   freelancer: [
     { key: 'dashboard', to: '/freelancer', label: 'Dashboard', short: 'Dashboard', icon: 'grid' },
+    { key: 'skills', to: '/freelancer/keahlian', label: 'Keahlian', short: 'Keahlian', icon: 'award' },
+    { key: 'portfolios', to: '/freelancer/portofolio', label: 'Portofolio', short: 'Portofolio', icon: 'image' },
     { key: 'history', to: '/freelancer/riwayat', label: 'Riwayat & Penghasilan', short: 'Riwayat', icon: 'clock' },
     { key: 'home', to: '/', label: 'Beranda Utama', short: 'Beranda', icon: 'home' },
   ],
   admin: [
     { key: 'admin', to: '/admin/pesanan', label: 'Semua Pesanan', short: 'Pesanan', icon: 'bag' },
+    { key: 'categories', to: '/admin/kategori', label: 'Kategori Jasa', short: 'Kategori', icon: 'tag' },
+    { key: 'distribution', to: '/admin/sebaran-job', label: 'Sebaran Job', short: 'Sebaran', icon: 'chart' },
     { key: 'home', to: '/', label: 'Beranda Utama', short: 'Beranda', icon: 'home' },
   ],
 }
@@ -37,8 +41,17 @@ const navByRole = {
 const navItems = computed(() => navByRole[role.value])
 
 const activeKey = computed(() => {
-  if (role.value === 'admin') return 'admin'
-  if (role.value === 'freelancer') return route.name === 'freelancer-history' ? 'history' : 'dashboard'
+  if (role.value === 'admin') {
+    if (route.name === 'admin-categories') return 'categories'
+    if (route.name === 'admin-job-distribution') return 'distribution'
+    return 'admin'
+  }
+  if (role.value === 'freelancer') {
+    if (route.name === 'freelancer-skills') return 'skills'
+    if (route.name === 'freelancer-portfolios') return 'portfolios'
+    if (route.name === 'freelancer-history') return 'history'
+    return 'dashboard'
+  }
   if (route.path === '/') return 'home'
   if (route.path === '/pesan') return 'create'
   if (route.name === 'negotiation-chat' || route.query.status === 'negotiating') return 'nego'
@@ -259,8 +272,8 @@ const activeKey = computed(() => {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    min-width: 60px;
-    padding: 6px 8px;
+    min-width: 52px;
+    padding: 6px 6px;
     border-radius: 12px;
     font-size: 11px;
     font-weight: 600;

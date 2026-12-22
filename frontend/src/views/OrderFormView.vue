@@ -91,7 +91,7 @@ async function handleSubmit() {
       const response = await createOrder(payload)
       const createdId = response?.data?.id
       successMessage.value = 'Pesanan berhasil dibuat.'
-      router.push(createdId ? `/pesanan/${createdId}` : '/pesanan')
+      router.push(createdId ? `/pesanan/${createdId}/rekomendasi` : '/pesanan')
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Gagal menyimpan pesanan.'
