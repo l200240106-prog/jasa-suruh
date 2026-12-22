@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import PaginationBar from '../components/PaginationBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { usePagedList } from '../composables/usePagedList'
 import { cancelOrder, listOrders } from '../lib/ordersApi'
 import {
   formatDateTime,
@@ -28,45 +30,13 @@ const activeStatus = computed(() =>
   statusTabs.some((tab) => tab.key === route.query.status) ? route.query.status : 'all',
 )
 const searchQuery = ref('')
-const orders = ref([])
-const loading = ref(true)
-const errorMessage = ref('')
 const feedback = ref('')
 
-const filteredOrders = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return orders.value
-  return orders.value.filter((order) => {
-    const haystack = [
-      `#${order.id}`,
-      order.category?.name || '',
-      order.description || '',
-      order.pickup_name || '',
-      order.dropoff_name || '',
-      order.freelancer_profile?.user?.name || '',
-    ]
-      .join(' ')
-      .toLowerCase()
-    return haystack.includes(q)
-  })
-})
-
-async function loadOrders() {
-  loading.value = true
-  errorMessage.value = ''
-
-  try {
-    const requested = activeStatus.value
-    const response = await listOrders({ status: requested })
-    // Abaikan jawaban lama bila tab sudah berganti
-    if (requested !== activeStatus.value) return
-    orders.value = response?.data || []
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Gagal memuat daftar pesanan.'
-  } finally {
-    loading.value = false
-  }
-}
+const { items: orders, page, lastPage, total, loading, errorMessage, load } = usePagedList(
+  (targetPage) =>
+    listOrders({ status: activeStatus.value, search: searchQuery.value.trim(), page: targetPage }),
+  'Gagal memuat daftar pesanan.',
+)
 
 function selectTab(statusKey) {
   router.replace({ query: statusKey === 'all' ? {} : { status: statusKey } })
@@ -81,13 +51,20 @@ async function handleCancel(order) {
   try {
     await cancelOrder(order.id)
     feedback.value = `Pesanan #${order.id} berhasil dibatalkan.`
-    await loadOrders()
+    await load()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Gagal membatalkan pesanan.'
   }
 }
 
-watch(activeStatus, loadOrders, { immediate: true })
+watch(activeStatus, () => load(1), { immediate: true })
+
+let searchTimer
+watch(searchQuery, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => load(1), 300)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
 
 <template>
@@ -135,13 +112,13 @@ watch(activeStatus, loadOrders, { immediate: true })
           </svg>
           Daftar Pesanan
         </h2>
-        <span class="count-pill">{{ filteredOrders.length }} pesanan</span>
+        <span class="count-pill">{{ total }} pesanan</span>
       </div>
 
       <div class="card-panel-body flush table-wrap">
         <div v-if="loading" class="empty-state">Memuat pesanan...</div>
 
-        <div v-else-if="filteredOrders.length === 0" class="empty-state">
+        <div v-else-if="orders.length === 0" class="empty-state">
           <p style="margin: 0 0 0.75rem">Belum ada pesanan pada filter ini.</p>
           <RouterLink to="/pesan" class="btn btn-primary btn-sm">Buat pesanan pertama</RouterLink>
         </div>
@@ -159,7 +136,7 @@ watch(activeStatus, loadOrders, { immediate: true })
             </tr>
           </thead>
           <tbody>
-            <tr v-for="order in filteredOrders" :key="order.id">
+            <tr v-for="order in orders" :key="order.id">
               <td data-l="ID" class="id-cell">#TK{{ String(order.id).padStart(5, '0') }}</td>
               <td data-l="Kategori">
                 <div>
@@ -209,6 +186,7 @@ watch(activeStatus, loadOrders, { immediate: true })
             </tr>
           </tbody>
         </table>
+        <PaginationBar :page="page" :last-page="lastPage" @change="load" />
       </div>
     </section>
   </main>

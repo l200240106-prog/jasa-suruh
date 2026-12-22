@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,10 +32,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Order extends Model
 {
     public const STATUS_OPEN = 'open';
+
     public const STATUS_NEGOTIATING = 'negotiating';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_DELIVERING = 'delivering';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     /**
@@ -107,6 +113,31 @@ class Order extends Model
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);
+    }
+
+    /**
+     * Cari berdasarkan kode pesanan, isi, lokasi, kategori, customer, atau freelancer.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $like = "%{$term}%";
+
+        $query->where(function (Builder $sub) use ($term, $like): void {
+            $sub->where('description', 'like', $like)
+                ->orWhere('pickup_name', 'like', $like)
+                ->orWhere('dropoff_name', 'like', $like)
+                ->orWhereHas('category', fn (Builder $q) => $q->where('name', 'like', $like))
+                ->orWhereHas('customer', fn (Builder $q) => $q
+                    ->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like))
+                ->orWhereHas('freelancerProfile.user', fn (Builder $q) => $q->where('name', 'like', $like));
+
+            if (preg_match('/^#?(?:TK)?0*(\d{1,18})$/i', $term, $match)) {
+                $sub->orWhere('id', (int) $match[1]);
+            }
+        });
     }
 
     public function canEdit(): bool

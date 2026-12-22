@@ -1,6 +1,8 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import PaginationBar from '../components/PaginationBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { usePagedList } from '../composables/usePagedList'
 import { cancelAdminOrder, getAdminOrder, listAdminOrders } from '../lib/ordersApi'
 import {
   formatDateTime,
@@ -23,31 +25,20 @@ const statusTabs = [
 
 const activeStatus = ref('all')
 const searchQuery = ref('')
-const orders = ref([])
 const summary = ref({})
 const selectedOrder = ref(null)
-const loading = ref(true)
 const detailLoading = ref(false)
-const errorMessage = ref('')
 const successMessage = ref('')
 
-async function loadOrders() {
-  loading.value = true
-  errorMessage.value = ''
-
-  try {
-    const res = await listAdminOrders({
-      status: activeStatus.value,
-      search: searchQuery.value.trim() || undefined,
-    })
-    orders.value = res?.data || []
-    summary.value = res?.summary || {}
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Gagal memuat daftar pesanan admin.'
-  } finally {
-    loading.value = false
-  }
-}
+const { items: orders, page, lastPage, loading, errorMessage, load } = usePagedList(async (targetPage) => {
+  const res = await listAdminOrders({
+    status: activeStatus.value,
+    search: searchQuery.value.trim(),
+    page: targetPage,
+  })
+  summary.value = res?.summary || {}
+  return res
+}, 'Gagal memuat daftar pesanan admin.')
 
 async function inspectOrder(orderId) {
   detailLoading.value = true
@@ -71,7 +62,7 @@ async function handleCancel(order) {
   try {
     await cancelAdminOrder(order.id)
     successMessage.value = `Pesanan #TK${String(order.id).padStart(5, '0')} berhasil dibatalkan oleh admin.`
-    await loadOrders()
+    await load()
     if (selectedOrder.value?.id === order.id) {
       await inspectOrder(order.id)
     }
@@ -82,10 +73,10 @@ async function handleCancel(order) {
 
 function selectTab(statusKey) {
   activeStatus.value = statusKey
-  loadOrders()
+  load(1)
 }
 
-onMounted(loadOrders)
+onMounted(() => load(1))
 </script>
 
 <template>
@@ -108,7 +99,7 @@ onMounted(loadOrders)
     </section>
 
     <div class="filter-row">
-      <form class="search-bar" @submit.prevent="loadOrders">
+      <form class="search-bar" @submit.prevent="load(1)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
@@ -186,6 +177,7 @@ onMounted(loadOrders)
               </tr>
             </tbody>
           </table>
+          <PaginationBar :page="page" :last-page="lastPage" @change="load" />
         </div>
       </section>
 

@@ -132,6 +132,25 @@ class OrderWorkflowService
         return $this->closeNegotiation($negotiation, 'Negosiasi ditutup otomatis karena melewati batas waktu.');
     }
 
+    /**
+     * Tutup semua negosiasi yang melewati batas waktu, termasuk yang tidak pernah dibuka lagi.
+     * Dipanggil sebelum menampilkan daftar agar status selalu akurat tanpa perlu cron.
+     */
+    public function expireTimedOutNegotiations(): void
+    {
+        $timeoutMinutes = $this->getNegoTimeoutMinutes();
+
+        if ($timeoutMinutes <= 0) {
+            return;
+        }
+
+        Negotiation::query()
+            ->where('status', Negotiation::STATUS_OPEN)
+            ->where('updated_at', '<', now()->subMinutes($timeoutMinutes))
+            ->get()
+            ->each(fn (Negotiation $negotiation) => $this->expireNegotiationIfTimedOut($negotiation));
+    }
+
     public function closeNegotiation(Negotiation $negotiation, ?string $reason = null, ?User $actor = null): Negotiation
     {
         return DB::transaction(function () use ($negotiation, $reason, $actor): Negotiation {

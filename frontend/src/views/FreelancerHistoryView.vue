@@ -1,7 +1,9 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import PaginationBar from '../components/PaginationBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { usePagedList } from '../composables/usePagedList'
 import { listFreelancerOrders } from '../lib/ordersApi'
 import {
   formatDateTime,
@@ -19,36 +21,20 @@ const statusTabs = [
 ]
 
 const activeStatus = ref('all')
-const orders = ref([])
-const loading = ref(true)
-const errorMessage = ref('')
+const totalEarnings = ref(0)
 
-const completedTotal = computed(() =>
-  orders.value
-    .filter((o) => o.status === 'completed')
-    .reduce((sum, o) => sum + Number(o.agreed_price || 0), 0),
-)
-
-async function loadOrders() {
-  loading.value = true
-  errorMessage.value = ''
-
-  try {
-    const res = await listFreelancerOrders({ status: activeStatus.value, per_page: 50 })
-    orders.value = res?.data || []
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Gagal memuat riwayat pekerjaan.'
-  } finally {
-    loading.value = false
-  }
-}
+const { items: orders, page, lastPage, total, loading, errorMessage, load } = usePagedList(async (targetPage) => {
+  const res = await listFreelancerOrders({ status: activeStatus.value, page: targetPage })
+  totalEarnings.value = res?.total_earnings ?? 0
+  return res
+}, 'Gagal memuat riwayat pekerjaan.')
 
 function selectTab(statusKey) {
   activeStatus.value = statusKey
-  loadOrders()
+  load(1)
 }
 
-onMounted(loadOrders)
+onMounted(() => load(1))
 </script>
 
 <template>
@@ -57,8 +43,8 @@ onMounted(loadOrders)
       <div>
         <h1 class="page-title">Riwayat &amp; Penghasilan</h1>
         <p class="page-subtitle">
-          Total penghasilan selesai pada tampilan ini:
-          <strong style="color: var(--ink)">{{ formatRupiah(completedTotal) }}</strong>
+          Total penghasilan dari semua pekerjaan selesai:
+          <strong style="color: var(--ink)">{{ formatRupiah(totalEarnings) }}</strong>
         </p>
       </div>
       <RouterLink to="/freelancer" class="btn btn-secondary btn-sm">
@@ -84,7 +70,7 @@ onMounted(loadOrders)
     <section class="card-panel">
       <div class="card-panel-header">
         <h2 class="card-panel-title">Daftar Riwayat Pekerjaan</h2>
-        <span class="count-pill">{{ formatRupiah(completedTotal) }}</span>
+        <span class="count-pill">{{ total }} pekerjaan</span>
       </div>
 
       <div class="card-panel-body flush table-wrap">
@@ -127,6 +113,7 @@ onMounted(loadOrders)
             </tr>
           </tbody>
         </table>
+        <PaginationBar :page="page" :last-page="lastPage" @change="load" />
       </div>
     </section>
   </main>

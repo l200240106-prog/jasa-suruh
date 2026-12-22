@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\FreelancerProfile;
 use App\Models\Negotiation;
 use App\Models\Order;
 use App\Services\OrderWorkflowService;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,6 +27,8 @@ class FreelancerDashboardController extends Controller
                 'message' => 'Akun Anda belum terdaftar sebagai freelancer.',
             ], 403);
         }
+
+        $this->workflow->expireTimedOutNegotiations();
 
         $incomingNegotiations = Negotiation::query()
             ->with([
@@ -60,24 +64,14 @@ class FreelancerDashboardController extends Controller
             ->limit(10)
             ->get();
 
-        $earningsSummary = Order::query()
-            ->where('freelancer_profile_id', $profile->id)
-            ->where('status', Order::STATUS_COMPLETED)
-            ->selectRaw('COALESCE(SUM(agreed_price), 0) as gross_earnings, COALESCE(SUM(platform_fee), 0) as total_fees, COUNT(*) as completed_jobs')
-            ->first();
-
-        $grossEarnings = (int) ($earningsSummary->gross_earnings ?? 0);
-        $totalFees = (int) ($earningsSummary->total_fees ?? 0);
-
         return response()->json([
             'data' => [
                 'profile' => $profile,
                 'stats' => [
                     'open_negotiations_count' => $incomingNegotiations->count(),
                     'active_jobs_count' => $activeOrders->count(),
-                    'completed_jobs_count' => (int) ($earningsSummary->completed_jobs ?? $profile->completed_count),
-                    'total_earnings' => $grossEarnings,
-                    'net_earnings' => max(0, $grossEarnings - $totalFees),
+                    'completed_jobs_count' => $this->completedOrders($profile)->count(),
+                    'total_earnings' => $this->totalEarnings($profile),
                     'rating_avg' => (float) $profile->rating_avg,
                     'rating_count' => (int) $profile->rating_count,
                 ],
@@ -107,7 +101,8 @@ class FreelancerDashboardController extends Controller
                 'review:id,order_id,rating,comment,created_at',
             ])
             ->where('freelancer_profile_id', $profile->id)
-            ->latest();
+            ->latest()
+            ->latest('id');
 
         if (is_string($status) && $status !== '' && $status !== 'all') {
             $query->where('status', $status);
@@ -115,7 +110,26 @@ class FreelancerDashboardController extends Controller
 
         $orders = $query->paginate((int) $request->integer('per_page', 15));
 
-        return response()->json($orders);
+        return response()->json([
+            ...$orders->toArray(),
+            'total_earnings' => $this->totalEarnings($profile),
+        ]);
+    }
+
+    /**
+     * Biaya layanan ditanggung customer, jadi freelancer menerima penuh harga yang disepakati.
+     */
+    private function totalEarnings(FreelancerProfile $profile): int
+    {
+        return (int) $this->completedOrders($profile)->sum('agreed_price');
+    }
+
+    /**
+     * @return HasMany<Order, FreelancerProfile>
+     */
+    private function completedOrders(FreelancerProfile $profile): HasMany
+    {
+        return $profile->orders()->where('status', Order::STATUS_COMPLETED);
     }
 
     public function updateStatus(Request $request, Order $order): JsonResponse
