@@ -2,15 +2,27 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
+import { startNegotiation } from '../lib/ordersApi'
 import { getPublicFreelancer, resolveMediaUrl } from '../lib/atnanApi'
-import { formatDateTime, formatRating, formatRupiah, initials } from '../lib/formatters'
+import { formatDateTime, formatRating, formatRupiah, initials, orderCode } from '../lib/formatters'
 
 const route = useRoute()
 const router = useRouter()
 
 const profile = ref(null)
 const loading = ref(true)
+const startingNego = ref(false)
 const errorMessage = ref('')
+
+const orderIdFromQuery = computed(() => {
+  const raw = route.query.order
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null
+  return Number(raw)
+})
+
+const canStartNego = computed(
+  () => Boolean(orderIdFromQuery.value && profile.value && profile.value.is_available && !profile.value.is_full),
+)
 
 const availabilityInfo = computed(() => {
   if (!profile.value) return { label: '', cls: '' }
@@ -28,6 +40,28 @@ function goBack() {
     router.back()
   } else {
     router.push('/')
+  }
+}
+
+async function handleStartNegotiation() {
+  if (!orderIdFromQuery.value || !profile.value) return
+  startingNego.value = true
+  errorMessage.value = ''
+
+  try {
+    const res = await startNegotiation(orderIdFromQuery.value, {
+      freelancer_profile_id: profile.value.id,
+    })
+    const negoId = res?.data?.id
+    if (negoId) {
+      router.push(`/nego/${negoId}`)
+      return
+    }
+    router.push(`/pesanan/${orderIdFromQuery.value}`)
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Gagal memulai negosiasi.'
+  } finally {
+    startingNego.value = false
   }
 }
 
@@ -57,9 +91,21 @@ watch(() => route.params.id, loadProfile)
         <h1 class="page-title">Profil Publik Freelancer</h1>
         <p class="page-subtitle">Lihat keahlian, galeri portofolio, dan riwayat ulasan sebelum mulai bernegosiasi.</p>
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" @click="goBack">
-        ← Kembali
-      </button>
+      <div class="actions-row">
+        <button
+          v-if="orderIdFromQuery && profile"
+          type="button"
+          class="btn btn-primary btn-sm"
+          :disabled="!canStartNego || startingNego"
+          :title="canStartNego ? 'Mulai chat negosiasi untuk pesanan ini' : 'Freelancer sedang istirahat atau slot aktif penuh'"
+          @click="handleStartNegotiation"
+        >
+          {{ startingNego ? 'Membuka Chat...' : `Mulai Nego (${orderCode(orderIdFromQuery)})` }}
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="goBack">
+          ← Kembali
+        </button>
+      </div>
     </div>
 
     <div v-if="errorMessage" class="alert alert-error" role="alert">{{ errorMessage }}</div>

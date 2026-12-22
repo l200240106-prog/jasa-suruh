@@ -64,7 +64,7 @@ class PublicFreelancerController extends Controller
                 'skills' => $freelancerProfile->skills->map(fn ($skill) => [
                     'id' => $skill->id,
                     'category_id' => $skill->category_id,
-                    'start_price' => (int) $skill->start_price,
+                    'start_price' => $skill->start_price !== null ? (int) $skill->start_price : null,
                     'experience' => $skill->experience,
                     'category' => $skill->category,
                 ])->values(),

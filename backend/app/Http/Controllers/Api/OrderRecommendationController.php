@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Negotiation;
 use App\Models\Order;
 use App\Models\OrderRecommendation;
+use App\Models\User;
 use App\Services\RecommendationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,12 +26,14 @@ class OrderRecommendationController extends Controller
 
         $this->recommendations->ensureGeneratedForOrder($order);
 
-        return $this->buildResponse($order);
+        return $this->buildResponse($order, $user);
     }
 
     public function refresh(Request $request, Order $order): JsonResponse
     {
-        if ((int) $order->customer_id !== (int) $request->user()->id) {
+        $user = $request->user();
+
+        if ((int) $order->customer_id !== (int) $user->id) {
             return response()->json(['message' => 'Hanya customer pemilik pesanan yang dapat memuat ulang rekomendasi.'], 403);
         }
 
@@ -39,13 +43,9 @@ class OrderRecommendationController extends Controller
             ], 422);
         }
 
-        $hasChosen = $order->recommendations()
-            ->where('status', OrderRecommendation::STATUS_CHOSEN)
-            ->exists();
-
-        if ($hasChosen) {
+        if ($this->hasActiveChosenRecommendation($order)) {
             return response()->json([
-                'message' => 'Rekomendasi sudah dipilih untuk negosiasi sehingga tidak dapat dimuat ulang.',
+                'message' => 'Rekomendasi sudah dipilih untuk negosiasi aktif sehingga tidak dapat dimuat ulang.',
             ], 422);
         }
 
@@ -57,7 +57,7 @@ class OrderRecommendationController extends Controller
 
         $this->recommendations->regenerateForOrder($order, $skippedIds);
 
-        return $this->buildResponse($order, 'Daftar rekomendasi berhasil diperbarui.');
+        return $this->buildResponse($order, $user, 'Daftar rekomendasi berhasil diperbarui.');
     }
 
     public function skip(Request $request, Order $order, OrderRecommendation $recommendation): JsonResponse
@@ -68,6 +68,12 @@ class OrderRecommendationController extends Controller
 
         if ((int) $recommendation->order_id !== (int) $order->id) {
             return response()->json(['message' => 'Rekomendasi tidak ditemukan pada pesanan ini.'], 404);
+        }
+
+        if (! in_array($order->status, [Order::STATUS_OPEN, Order::STATUS_NEGOTIATING], true)) {
+            return response()->json([
+                'message' => 'Rekomendasi hanya dapat dilewati saat pesanan berstatus open atau negotiating.',
+            ], 422);
         }
 
         if ($recommendation->status === OrderRecommendation::STATUS_CHOSEN) {
@@ -84,7 +90,23 @@ class OrderRecommendationController extends Controller
         ]);
     }
 
-    private function buildResponse(Order $order, ?string $message = null): JsonResponse
+    private function hasActiveChosenRecommendation(Order $order): bool
+    {
+        $chosenProfileIds = $order->recommendations()
+            ->where('status', OrderRecommendation::STATUS_CHOSEN)
+            ->pluck('freelancer_profile_id');
+
+        if ($chosenProfileIds->isEmpty()) {
+            return false;
+        }
+
+        return $order->negotiations()
+            ->whereIn('freelancer_profile_id', $chosenProfileIds)
+            ->whereIn('status', [Negotiation::STATUS_OPEN, Negotiation::STATUS_AGREED])
+            ->exists();
+    }
+
+    private function buildResponse(Order $order, User $viewer, ?string $message = null): JsonResponse
     {
         $order->loadMissing('category:id,name,min_price');
 
@@ -115,6 +137,7 @@ class OrderRecommendationController extends Controller
             ->get();
 
         $negotiationByFreelancer = $order->negotiations()
+            ->whereIn('status', [Negotiation::STATUS_OPEN, Negotiation::STATUS_AGREED])
             ->pluck('id', 'freelancer_profile_id');
 
         $excludeIds = $recs->pluck('freelancer_profile_id')
@@ -123,10 +146,10 @@ class OrderRecommendationController extends Controller
 
         $others = $this->recommendations->otherEligibleFreelancers($order, $excludeIds);
         $maxActiveJobs = $this->recommendations->getMaxActiveJobs();
-        $hasChosen = $recs->contains(
-            fn (OrderRecommendation $rec): bool => $rec->status === OrderRecommendation::STATUS_CHOSEN,
-        );
-        $canRefresh = in_array($order->status, [Order::STATUS_OPEN, Order::STATUS_NEGOTIATING], true) && ! $hasChosen;
+        $isOwner = (int) $order->customer_id === (int) $viewer->id;
+        $isEditableStatus = in_array($order->status, [Order::STATUS_OPEN, Order::STATUS_NEGOTIATING], true);
+        $canInteract = $isOwner && $isEditableStatus;
+        $canRefresh = $canInteract && ! $this->hasActiveChosenRecommendation($order);
 
         $payload = [
             'data' => [
@@ -141,6 +164,7 @@ class OrderRecommendationController extends Controller
                     'budget' => $order->budget,
                     'status' => $order->status,
                 ],
+                'can_interact' => $canInteract,
                 'can_refresh' => $canRefresh,
                 'max_active_jobs' => $maxActiveJobs,
                 'recommendations' => $recs->map(function (OrderRecommendation $rec) use ($negotiationByFreelancer, $maxActiveJobs): array {
@@ -158,7 +182,7 @@ class OrderRecommendationController extends Controller
                         'status' => $rec->status,
                         'negotiation_id' => $negotiationByFreelancer->get($rec->freelancer_profile_id),
                         'skill' => $skill ? [
-                            'start_price' => (int) $skill->start_price,
+                            'start_price' => $skill->start_price !== null ? (int) $skill->start_price : null,
                             'experience' => $skill->experience,
                         ] : null,
                         'freelancer_profile' => $profile ? [
@@ -200,7 +224,7 @@ class OrderRecommendationController extends Controller
                         'is_full' => (bool) $profile->is_full,
                         'negotiation_id' => $negotiationByFreelancer->get($profile->id),
                         'skill' => $skill ? [
-                            'start_price' => (int) $skill->start_price,
+                            'start_price' => $skill->start_price !== null ? (int) $skill->start_price : null,
                             'experience' => $skill->experience,
                         ] : null,
                         'user' => $profile->user ? [

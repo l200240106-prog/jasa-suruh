@@ -24,6 +24,16 @@ class AdminJobDistributionController extends Controller
 
         $timezone = (string) config('app.timezone', 'UTC');
         $monthParam = $request->query('month');
+
+        if ($monthParam !== null && ! is_string($monthParam)) {
+            return response()->json([
+                'message' => 'Format bulan harus YYYY-MM (contoh: 2026-12).',
+                'errors' => [
+                    'month' => ['Format bulan tidak valid. Gunakan format YYYY-MM.'],
+                ],
+            ], 422);
+        }
+
         $month = is_string($monthParam) && $monthParam !== ''
             ? $monthParam
             : now($timezone)->format('Y-m');
@@ -37,7 +47,8 @@ class AdminJobDistributionController extends Controller
             ], 422);
         }
 
-        $start = Carbon::createFromFormat('Y-m', $month, $timezone)->startOfMonth();
+        // Prefix '!' mereset hari ke 1 agar tidak overflow di tanggal 29-31 (mis. bulan Februari).
+        $start = Carbon::createFromFormat('!Y-m', $month, $timezone)->startOfMonth();
         $end = $start->copy()->endOfMonth();
 
         $profiles = FreelancerProfile::query()

@@ -208,6 +208,17 @@ it('allows freelancer CRUD on portfolios with image upload, replacement cleanup,
     Storage::disk('public')->assertMissing($firstPath);
     Storage::disk('public')->assertExists($secondPath);
 
+    // Clearing optional category_id and link_url on update sets them to null
+    $cleared = $this->post("/api/freelancer/portfolios/{$portfolioId}", [
+        '_method' => 'PUT',
+        'category_id' => '',
+        'title' => 'Poster Seminar FKI Rev 3',
+        'description' => 'Hapus kategori dan tautan opsional.',
+        'link_url' => '',
+    ], ['Accept' => 'application/json'])->assertOk();
+    expect($cleared->json('data.category_id'))->toBeNull()
+        ->and($cleared->json('data.link_url'))->toBeNull();
+
     // Freelancer B cannot edit or delete Freelancer A's portfolio
     Sanctum::actingAs($fx['freelancerUserB']);
     $this->post("/api/freelancer/portfolios/{$portfolioId}", [

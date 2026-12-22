@@ -338,3 +338,87 @@ it('builds accurate monthly job distribution report for admin including zero-job
 
     expect($report->json('data.unassigned_freelancers.0.freelancer_profile_id'))->toBe($idle->id);
 });
+
+it('handles review edge cases: Carbon month overflow on day 31, null start_price, skip status guard, admin read-only flag, and refresh unlock after failed negotiation', function () {
+    $admin = User::factory()->create(['nim' => 'L200240099', 'role' => 'admin']);
+    $customer = User::factory()->create(['nim' => 'L200240150']);
+    $cat = Category::query()->create(['name' => 'Jasa Nego', 'min_price' => 5000, 'is_active' => true]);
+
+    // Freelancer with null start_price ("Sesuai nego")
+    $fNullPrice = makeFreelancerWithSkill('L200240501', 'Nego Fleksibel', null);
+    FreelancerCategory::query()->create([
+        'freelancer_profile_id' => $fNullPrice->id,
+        'category_id' => $cat->id,
+        'start_price' => null,
+        'experience' => 'Harga fleksibel',
+    ]);
+    $fOther = makeFreelancerWithSkill('L200240502', 'Alternatif', $cat, [], 8000);
+
+    // 1. Public profile preserves null start_price (not coerced to 0)
+    $pub = $this->getJson("/api/freelancers/{$fNullPrice->id}")->assertOk();
+    expect($pub->json('data.skills.0.start_price'))->toBeNull();
+
+    // 2. Recommendations preserve null start_price, expose can_interact=false to admin, unlock refresh after negotiation closes, and guard skip on non-open orders
+    Sanctum::actingAs($customer);
+    $orderId = $this->postJson('/api/orders', [
+        'category_id' => $cat->id,
+        'description' => 'Uji edge case rekomendasi.',
+        'pickup_name' => 'A',
+        'pickup_lat' => -7.556,
+        'pickup_lng' => 110.771,
+        'dropoff_name' => 'B',
+        'dropoff_lat' => -7.557,
+        'dropoff_lng' => 110.772,
+    ])->assertCreated()->json('data.id');
+
+    $recRes = $this->getJson("/api/orders/{$orderId}/recommendations")->assertOk();
+    $nullRec = collect($recRes->json('data.recommendations'))->firstWhere('freelancer_profile_id', $fNullPrice->id);
+    expect($recRes->json('data.can_interact'))->toBeTrue()
+        ->and($nullRec['skill']['start_price'])->toBeNull();
+
+    // Admin read-only view gets can_interact=false
+    Sanctum::actingAs($admin);
+    $this->getJson("/api/orders/{$orderId}/recommendations")
+        ->assertOk()
+        ->assertJsonPath('data.can_interact', false);
+
+    // Customer starts negotiation -> refresh locked; closes negotiation -> refresh unlocked
+    Sanctum::actingAs($customer);
+    $negoId = $this->postJson("/api/orders/{$orderId}/negotiations", [
+        'freelancer_profile_id' => $fNullPrice->id,
+        'body' => 'Coba nego dulu',
+    ])->assertCreated()->json('data.id');
+
+    $this->postJson("/api/orders/{$orderId}/recommendations/refresh")->assertUnprocessable();
+
+    $this->postJson("/api/negotiations/{$negoId}/close")->assertOk();
+
+    $refreshed = $this->postJson("/api/orders/{$orderId}/recommendations/refresh")
+        ->assertOk()
+        ->assertJsonPath('data.can_refresh', true);
+    expect(collect($refreshed->json('data.recommendations'))->pluck('freelancer_profile_id')->all())
+        ->toContain($fOther->id)
+        ->not->toContain($fNullPrice->id);
+
+    // Skip blocked (422) once order is no longer open/negotiating
+    $targetRecId = $refreshed->json('data.recommendations.0.id');
+    Order::query()->whereKey($orderId)->update(['status' => Order::STATUS_IN_PROGRESS]);
+    $this->patchJson("/api/orders/{$orderId}/recommendations/{$targetRecId}/skip")->assertUnprocessable();
+
+    // 3. Carbon '!Y-m' does not overflow February when today is day 31 (2026-12-31)
+    try {
+        Carbon::setTestNow(Carbon::create(2026, 12, 31, 12, 0, 0, 'UTC'));
+        seedCompletedJobs($fOther, $cat, $customer, 1, Carbon::create(2026, 2, 15, 10, 0, 0, 'UTC'));
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/admin/reports/job-distribution?month=2026-02')
+            ->assertOk()
+            ->assertJsonPath('data.month', '2026-02')
+            ->assertJsonPath('data.summary.total_jobs', 1);
+
+        // Non-string array month parameter returns 422 instead of silently falling back
+        $this->getJson('/api/admin/reports/job-distribution?month[]=2026-02')->assertUnprocessable();
+    } finally {
+        Carbon::setTestNow();
+    }
+});

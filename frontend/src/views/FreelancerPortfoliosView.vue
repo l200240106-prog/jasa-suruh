@@ -120,10 +120,10 @@ async function handleSubmit() {
     const fd = new FormData()
     fd.append('title', form.value.title.trim())
     fd.append('description', form.value.description.trim())
-    if (form.value.category_id) {
-      fd.append('category_id', form.value.category_id)
+    if (editingItem.value || form.value.category_id) {
+      fd.append('category_id', form.value.category_id || '')
     }
-    if (form.value.link_url.trim()) {
+    if (editingItem.value || form.value.link_url.trim()) {
       fd.append('link_url', form.value.link_url.trim())
     }
     if (selectedFile.value) {

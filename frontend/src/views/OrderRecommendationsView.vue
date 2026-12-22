@@ -32,8 +32,15 @@ const successMessage = ref('')
 const order = computed(() => payload.value?.order || null)
 const recommendations = computed(() => payload.value?.recommendations || [])
 const otherFreelancers = computed(() => payload.value?.other_freelancers || [])
+const canInteract = computed(() => Boolean(payload.value?.can_interact))
 const canRefresh = computed(() => Boolean(payload.value?.can_refresh))
 const maxActiveJobs = computed(() => Number(payload.value?.max_active_jobs || 3))
+
+function profileRouteFor(freelancerProfileId) {
+  return canInteract.value
+    ? { path: `/profil-freelancer/${freelancerProfileId}`, query: { order: String(route.params.id) } }
+    : `/profil-freelancer/${freelancerProfileId}`
+}
 
 function tierMeta(tier) {
   switch (Number(tier)) {
@@ -51,6 +58,7 @@ function tierMeta(tier) {
 async function loadRecommendations() {
   loading.value = true
   errorMessage.value = ''
+  successMessage.value = ''
 
   try {
     const res = await getOrderRecommendations(route.params.id)
@@ -213,7 +221,7 @@ watch(() => route.params.id, loadRecommendations)
                 <span class="avatar">{{ initials(rec.freelancer_profile?.user?.name) }}</span>
                 <div>
                   <RouterLink
-                    :to="`/profil-freelancer/${rec.freelancer_profile_id}`"
+                    :to="profileRouteFor(rec.freelancer_profile_id)"
                     class="profile-name"
                   >
                     {{ rec.freelancer_profile?.user?.name || 'Freelancer' }}
@@ -261,7 +269,7 @@ watch(() => route.params.id, loadRecommendations)
                   Lanjut Negosiasi
                 </RouterLink>
                 <button
-                  v-else
+                  v-else-if="canInteract"
                   type="button"
                   class="btn btn-primary btn-sm"
                   :disabled="busyFreelancerId === rec.freelancer_profile_id"
@@ -271,14 +279,14 @@ watch(() => route.params.id, loadRecommendations)
                 </button>
 
                 <RouterLink
-                  :to="`/profil-freelancer/${rec.freelancer_profile_id}`"
+                  :to="profileRouteFor(rec.freelancer_profile_id)"
                   class="btn btn-secondary btn-sm"
                 >
                   Lihat Profil
                 </RouterLink>
 
                 <button
-                  v-if="rec.status === 'shown'"
+                  v-if="canInteract && rec.status === 'shown'"
                   type="button"
                   class="btn btn-secondary btn-sm"
                   :disabled="busyRecId === rec.id"
@@ -305,7 +313,7 @@ watch(() => route.params.id, loadRecommendations)
                 <span class="avatar">{{ initials(fl.user?.name) }}</span>
                 <div>
                   <div class="other-head">
-                    <RouterLink :to="`/profil-freelancer/${fl.freelancer_profile_id}`" class="profile-name">
+                    <RouterLink :to="profileRouteFor(fl.freelancer_profile_id)" class="profile-name">
                       {{ fl.user?.name || 'Freelancer' }}
                     </RouterLink>
                     <span class="tier-badge" :class="tierMeta(fl.priority_tier).cls">
@@ -320,14 +328,14 @@ watch(() => route.params.id, loadRecommendations)
               </div>
 
               <div class="actions-row">
-                <RouterLink :to="`/profil-freelancer/${fl.freelancer_profile_id}`" class="btn btn-secondary btn-sm">
+                <RouterLink :to="profileRouteFor(fl.freelancer_profile_id)" class="btn btn-secondary btn-sm">
                   Profil
                 </RouterLink>
                 <RouterLink v-if="fl.negotiation_id" :to="`/nego/${fl.negotiation_id}`" class="btn btn-primary btn-sm">
                   Lanjut Nego
                 </RouterLink>
                 <button
-                  v-else
+                  v-else-if="canInteract"
                   type="button"
                   class="btn btn-primary btn-sm"
                   :disabled="busyFreelancerId === fl.freelancer_profile_id"
@@ -413,7 +421,8 @@ watch(() => route.params.id, loadRecommendations)
 }
 
 .rec-card.is-skipped {
-  opacity: 0.72;
+  background: #f5ede3;
+  border-style: dashed;
 }
 
 .rec-top {
