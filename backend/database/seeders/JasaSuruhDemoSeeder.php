@@ -3,16 +3,20 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\FreelancerCategory;
 use App\Models\FreelancerProfile;
 use App\Models\Message;
 use App\Models\Negotiation;
 use App\Models\Order;
+use App\Models\Portfolio;
 use App\Models\Review;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\OrderWorkflowService;
+use App\Services\RecommendationService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class JasaSuruhDemoSeeder extends Seeder
 {
@@ -119,7 +123,7 @@ class JasaSuruhDemoSeeder extends Seeder
             ],
         );
 
-        FreelancerProfile::query()->updateOrCreate(
+        $rinaProfile = FreelancerProfile::query()->updateOrCreate(
             ['user_id' => $rina->id],
             [
                 'bio' => 'Cepat untuk print, fotokopi, dan antar dokumen.',
@@ -132,15 +136,222 @@ class JasaSuruhDemoSeeder extends Seeder
             ],
         );
 
-        if (Order::query()->exists()) {
+        $extraFreelancers = [
+            [
+                'email' => 'dimas@student.ums.ac.id',
+                'name' => 'Dimas Saputra',
+                'nim' => 'L200240203',
+                'prodi' => 'Teknik Informatika',
+                'phone' => '081200000203',
+                'bio' => 'Siap bantu titip beli makanan dan antar barang sekitar Pabelan.',
+                'position_name' => 'Gerbang Utama Kampus 2',
+                'completed_count' => 4,
+                'rating_avg' => 4.90,
+                'rating_count' => 4,
+            ],
+            [
+                'email' => 'nabila@student.ums.ac.id',
+                'name' => 'Nabila Azzahra',
+                'nim' => 'L200240204',
+                'prodi' => 'Manajemen',
+                'phone' => '081200000204',
+                'bio' => 'Teliti untuk jasa antre loket akademik dan print tugas.',
+                'position_name' => 'Gedung Induk Siti Walidah',
+                'completed_count' => 2,
+                'rating_avg' => 4.80,
+                'rating_count' => 2,
+            ],
+            [
+                'email' => 'fajar@student.ums.ac.id',
+                'name' => 'Fajar Nugroho',
+                'nim' => 'L200240205',
+                'prodi' => 'Teknik Mesin',
+                'phone' => '081200000205',
+                'bio' => 'Punya motor dan box, cepat untuk antar barang dan titip beli.',
+                'position_name' => 'Parkiran Fakultas Teknik',
+                'completed_count' => 6,
+                'rating_avg' => 4.95,
+                'rating_count' => 6,
+            ],
+            [
+                'email' => 'citra@student.ums.ac.id',
+                'name' => 'Citra Dewi',
+                'nim' => 'L200240206',
+                'prodi' => 'Ilmu Komunikasi',
+                'phone' => '081200000206',
+                'bio' => 'Baru bergabung, siap cepat membantu titip beli dan fotokopi.',
+                'position_name' => 'Kantin Kampus 1',
+                'completed_count' => 0,
+                'rating_avg' => 0.00,
+                'rating_count' => 0,
+            ],
+            [
+                'email' => 'reza@student.ums.ac.id',
+                'name' => 'Reza Mahendra',
+                'nim' => 'L200240207',
+                'prodi' => 'Sistem Informasi',
+                'phone' => '081200000207',
+                'bio' => 'Siap siaga di area FKI untuk antar barang, print, dan titip beli.',
+                'position_name' => 'Gedung FKI Lantai 1',
+                'completed_count' => 0,
+                'rating_avg' => 0.00,
+                'rating_count' => 0,
+            ],
+        ];
+
+        $extraProfiles = [];
+        foreach ($extraFreelancers as $entry) {
+            $user = User::query()->updateOrCreate(
+                ['email' => $entry['email']],
+                [
+                    'name' => $entry['name'],
+                    'nim' => $entry['nim'],
+                    'prodi' => $entry['prodi'],
+                    'phone' => $entry['phone'],
+                    'password' => Hash::make('password'),
+                    'role' => 'user',
+                ],
+            );
+
+            $extraProfiles[$entry['nim']] = FreelancerProfile::query()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'bio' => $entry['bio'],
+                    'status' => FreelancerProfile::STATUS_APPROVED,
+                    'is_available' => true,
+                    'lat' => -7.5570000,
+                    'lng' => 110.7708000,
+                    'position_name' => $entry['position_name'],
+                    'rating_avg' => $entry['rating_avg'],
+                    'rating_count' => $entry['rating_count'],
+                    'completed_count' => $entry['completed_count'],
+                ],
+            );
+        }
+
+        // Keahlian freelancer lintas kategori (idempotent)
+        $skillMatrix = [
+            [$andiProfile, 'Titip Beli', 6000, 'Berpengalaman titip beli makanan dan keperluan harian sekitar UMS.'],
+            [$andiProfile, 'Antar Barang', 8000, 'Pengantaran cepat area Kampus 1, Kampus 2, dan Pabelan.'],
+            [$andiProfile, 'Fotokopi & Print', 5000, 'Paham percetakan sekitar kampus dengan hasil rapi.'],
+            [$rinaProfile, 'Titip Beli', 5000, 'Cepat melayani titip beli sekitar perpustakaan dan kantin.'],
+            [$rinaProfile, 'Fotokopi & Print', 4500, 'Cepat untuk print warna, hitam putih, dan jilid mika.'],
+            [$rinaProfile, 'Jasa Antre', 10000, 'Sabar membantu antre loket layanan mahasiswa.'],
+            [$extraProfiles['L200240203'], 'Titip Beli', 6000, 'Hafal warung dan kedai kopi populer sekitar UMS.'],
+            [$extraProfiles['L200240203'], 'Antar Barang', 7500, 'Siap antar dokumen dan paket kos.'],
+            [$extraProfiles['L200240204'], 'Titip Beli', 5500, 'Teliti mencatat pesanan agar tidak tertukar.'],
+            [$extraProfiles['L200240204'], 'Jasa Antre', 11000, 'Berpengalaman antre administrasi kampus.'],
+            [$extraProfiles['L200240204'], 'Fotokopi & Print', 5000, 'Bantu cek margin dan format sebelum dicetak.'],
+            [$extraProfiles['L200240205'], 'Titip Beli', 7000, 'Bisa bawa pesanan banyak dengan boks motor.'],
+            [$extraProfiles['L200240205'], 'Antar Barang', 9000, 'Aman untuk barang agak besar seperti galon atau kardus.'],
+            [$extraProfiles['L200240206'], 'Titip Beli', 5000, 'Responsif dan siap bantu kapan saja di sela kuliah.'],
+            [$extraProfiles['L200240206'], 'Fotokopi & Print', 4500, 'Siap bantu fotokopi diktat dan modul praktikum.'],
+            [$extraProfiles['L200240207'], 'Titip Beli', 5500, 'Aktif di sekitar Gedung FKI dan siap berangkat cepat.'],
+            [$extraProfiles['L200240207'], 'Antar Barang', 7000, 'Pengantaran tepat waktu ke kos sekitar Pabelan.'],
+            [$extraProfiles['L200240207'], 'Jasa Antre', 10000, 'Siap bantu antre KTM, legalisir, dan berkas fakultas.'],
+        ];
+
+        foreach ($skillMatrix as [$profile, $categoryName, $startPrice, $experience]) {
+            FreelancerCategory::query()->updateOrCreate(
+                [
+                    'freelancer_profile_id' => $profile->id,
+                    'category_id' => $categoryMap[$categoryName]->id,
+                ],
+                [
+                    'start_price' => $startPrice,
+                    'experience' => $experience,
+                ],
+            );
+        }
+
+        // Portofolio contoh dengan file PNG valid di public disk (idempotent)
+        $demoPng = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAPklEQVR42u3PMQEAAAwCoNm/9HI83ABh7aqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo+B1A5AAHqA1qUAAAAAElFTkSuQmCC',
+            true,
+        );
+        if ($demoPng !== false) {
+            if (! Storage::disk('public')->exists('portfolios/demo-antar-dokumen.png')) {
+                Storage::disk('public')->put('portfolios/demo-antar-dokumen.png', $demoPng);
+            }
+            if (! Storage::disk('public')->exists('portfolios/demo-print-laporan.png')) {
+                Storage::disk('public')->put('portfolios/demo-print-laporan.png', $demoPng);
+            }
+        }
+
+        Portfolio::query()->updateOrCreate(
+            [
+                'freelancer_profile_id' => $andiProfile->id,
+                'title' => 'Pengantaran Cepat Berkas Praktikum FKI',
+            ],
+            [
+                'category_id' => $categoryMap['Antar Barang']->id,
+                'description' => 'Mengantar bundel laporan praktikum dan komponen elektronika dari Kampus 2 ke kos mahasiswa dalam 15 menit.',
+                'image_path' => 'portfolios/demo-antar-dokumen.png',
+                'link_url' => null,
+            ],
+        );
+
+        Portfolio::query()->updateOrCreate(
+            [
+                'freelancer_profile_id' => $rinaProfile->id,
+                'title' => 'Print & Jilid Rapi Skripsi 120 Halaman',
+            ],
+            [
+                'category_id' => $categoryMap['Fotokopi & Print']->id,
+                'description' => 'Cetak warna bab lampiran, pengecekan urutan halaman, dan jilid softcover siap bimbingan.',
+                'image_path' => 'portfolios/demo-print-laporan.png',
+                'link_url' => null,
+            ],
+        );
+
+        $workflow = app(OrderWorkflowService::class);
+        $recommendations = app(RecommendationService::class);
+        $fee = $workflow->getPlatformFee();
+
+        if (Order::query()->where('description', 'like', '[Demo Sebaran]%')->doesntExist()) {
+            $loadPlan = [
+                [$extraProfiles['L200240203'], 'Titip Beli', 4],
+                [$extraProfiles['L200240204'], 'Jasa Antre', 2],
+                [$extraProfiles['L200240205'], 'Antar Barang', 6],
+            ];
+
+            foreach ($loadPlan as [$profile, $categoryName, $count]) {
+                for ($i = 1; $i <= $count; $i++) {
+                    $completedAt = now()->startOfMonth()->addDays(min($i, max(1, now()->day - 1)))->setTime(10 + ($i % 5), 0);
+                    Order::query()->create([
+                        'customer_id' => $siti->id,
+                        'category_id' => $categoryMap[$categoryName]->id,
+                        'freelancer_profile_id' => $profile->id,
+                        'description' => "[Demo Sebaran] {$categoryName} #{$i}",
+                        'pickup_name' => 'Area Kampus 2 UMS',
+                        'pickup_lat' => -7.5567000,
+                        'pickup_lng' => 110.7712000,
+                        'dropoff_name' => 'Kos Mahasiswa Pabelan',
+                        'dropoff_lat' => -7.5585000,
+                        'dropoff_lng' => 110.7695000,
+                        'distance_km' => 0.3,
+                        'budget' => 10000,
+                        'agreed_price' => 9000,
+                        'platform_fee' => $fee,
+                        'status' => Order::STATUS_COMPLETED,
+                        'started_at' => $completedAt->copy()->subMinutes(40),
+                        'completed_at' => $completedAt,
+                    ]);
+                }
+            }
+        }
+
+        if (Order::query()->where('description', 'not like', '[Demo Sebaran]%')->exists()) {
+            Order::query()
+                ->where('status', Order::STATUS_OPEN)
+                ->get()
+                ->each(fn (Order $openOrder) => $recommendations->ensureGeneratedForOrder($openOrder));
+
             return;
         }
 
-        $workflow = app(OrderWorkflowService::class);
-        $fee = $workflow->getPlatformFee();
-
         // Order 1: open
-        Order::query()->create([
+        $openOrder = Order::query()->create([
             'customer_id' => $budi->id,
             'category_id' => $categoryMap['Titip Beli']->id,
             'description' => 'Tolong belikan kopi susu gula aren 2 cup di Kedai Kopi Nilam.',
@@ -155,6 +366,7 @@ class JasaSuruhDemoSeeder extends Seeder
             'platform_fee' => $fee,
             'status' => Order::STATUS_OPEN,
         ]);
+        $recommendations->ensureGeneratedForOrder($openOrder);
 
         // Order 2: negotiating
         $negoOrder = Order::query()->create([

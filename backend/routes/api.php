@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Api\AdminCategoryController;
+use App\Http\Controllers\Api\AdminJobDistributionController;
 use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\FreelancerDashboardController;
 use App\Http\Controllers\Api\FreelancerPortfolioController;
 use App\Http\Controllers\Api\FreelancerSkillController;
 use App\Http\Controllers\Api\NegotiationController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\OrderRecommendationController;
+use App\Http\Controllers\Api\PublicFreelancerController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ReviewController;
 use Illuminate\Http\Request;
@@ -15,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
 
 Route::get('/categories', [ReferenceController::class, 'categories']);
+Route::get('/freelancers/{freelancerProfile}', [PublicFreelancerController::class, 'show'])
+    ->whereNumber('freelancerProfile');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', function (Request $request) {
@@ -29,6 +34,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::put('/orders/{order}', [OrderController::class, 'update']);
     Route::delete('/orders/{order}', [OrderController::class, 'destroy']);
+
+    // Rekomendasi Pemerataan Beban Kerja
+    Route::get('/orders/{order}/recommendations', [OrderRecommendationController::class, 'index']);
+    Route::post('/orders/{order}/recommendations/refresh', [OrderRecommendationController::class, 'refresh']);
+    Route::patch('/orders/{order}/recommendations/{recommendation}/skip', [OrderRecommendationController::class, 'skip']);
 
     // Negosiasi & Chat
     Route::get('/orders/{order}/negotiations', [NegotiationController::class, 'index']);
@@ -73,5 +83,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/categories/{category}', [AdminCategoryController::class, 'update']);
         Route::patch('/categories/{category}/toggle', [AdminCategoryController::class, 'toggle']);
         Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
+
+        Route::get('/reports/job-distribution', [AdminJobDistributionController::class, 'index']);
     });
 });
